@@ -1,17 +1,16 @@
-import { ref, computed, watch, onMounted } from "vue"
+import { ref, computed, onMounted } from "vue"
 import { call, toast } from "frappe-ui"
-import { enrichRows, splitSerials, formatQty, itemIdentity } from "@app/lib/picking.js"
+import { splitSerials, formatQty, itemIdentity } from "@app/lib/picking.js"
 
 function errorText(error) {
 	return error.messages?.join(" ") || error.message
 }
 
-// Data sources of this page: note (the Delivery Note named in the route) and settings (Picking Settings).
+// Data source of this page: note (API Resource picking.api.get_note for the Delivery Note in the route).
 // Opening the page claims the note for the current user ("In Bearbeitung"); a note claimed by
 // someone else is read-only until it is taken over.
-export default function setup({ route, router, note, settings }) {
+export default function setup({ route, router, note }) {
 	const noteName = route.params.name
-	const lines = ref([])
 	const claim = ref(null) // { claimed, picking_user, picking_user_name, picking_started_at }
 	const confirmOpen = ref(false)
 	const takeOverOpen = ref(false)
@@ -26,21 +25,13 @@ export default function setup({ route, router, note, settings }) {
 	}
 
 	onMounted(() => {
-		// The document may still be cached from an earlier visit; reload so picked rows are current.
+		// The data may still be cached from an earlier visit; reload so picked rows are current.
 		note.reload?.()
 		if (noteName) claimNote()
 	})
 
-	// Rows need item flags, EAN and readable batch numbers on top of the document.
-	watch(
-		() => note.doc,
-		async (doc) => {
-			lines.value = doc ? await enrichRows(doc.items) : []
-		},
-		{ immediate: true },
-	)
-
-	const loaded = computed(() => Boolean(note.doc))
+	const lines = computed(() => note.data?.lines || [])
+	const loaded = computed(() => Boolean(note.data))
 	const canEdit = computed(() => Boolean(claim.value?.claimed))
 	const claimedByOther = computed(() => Boolean(claim.value && !claim.value.claimed))
 	const claimHint = computed(() => {
@@ -68,10 +59,10 @@ export default function setup({ route, router, note, settings }) {
 	)
 
 	const noteMeta = computed(() => {
-		const doc = note.doc
-		if (!doc) return ""
-		const date = new Date(doc.posting_date).toLocaleDateString("de-DE")
-		return `${doc.customer_name} · ${date} · ${doc.set_warehouse || lines.value[0]?.warehouse || ""}`
+		const data = note.data
+		if (!data) return ""
+		const date = new Date(data.posting_date).toLocaleDateString("de-DE")
+		return `${data.customer_name} · ${date} · ${data.warehouse || ""}`
 	})
 
 	function lineDetail(row) {
@@ -83,10 +74,17 @@ export default function setup({ route, router, note, settings }) {
 		if (row.has_batch_no) {
 			parts.push(row.batch_id ? `Charge ${row.batch_id}` : "Charge nötig")
 		}
+		if (row.has_item_scanned && row.picked_by_name) {
+			const time = row.picked_at
+				? ` · ${new Date(row.picked_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`
+				: ""
+			parts.push(`gepickt von ${row.picked_by_name}${time}`)
+		}
+		if (row.shortfall_reason) parts.push(`Fehlmenge: ${row.shortfall_reason}`)
 		return parts.join(" · ")
 	}
 
-	const canSubmit = computed(() => canEdit.value && allPicked.value && Boolean(settings.doc?.allow_submit))
+	const canSubmit = computed(() => canEdit.value && allPicked.value && Boolean(note.data?.allow_submit))
 	const confirmMessage = computed(
 		() => `Lieferschein ${noteName} wird gebucht. Der Bestand wird dabei abgebucht; das lässt sich nur durch Stornieren im Desk rückgängig machen.`,
 	)
@@ -111,13 +109,16 @@ export default function setup({ route, router, note, settings }) {
 		await claimNote(true)
 	}
 
-	async function releaseNote() {
-		try {
-			await call("picking.actions.release_note", { delivery_note: noteName })
-			backToList()
-		} catch (error) {
-			toast.error(errorText(error))
+	// The back arrow: a note the user only looked at is released, one with own picks stays claimed.
+	async function leave() {
+		if (canEdit.value) {
+			try {
+				await call("picking.actions.release_note", { delivery_note: noteName, only_if_unpicked: 1 })
+			} catch (error) {
+				toast.error(errorText(error))
+			}
 		}
+		backToList()
 	}
 
 	function openLine(rowName) {
@@ -142,7 +143,7 @@ export default function setup({ route, router, note, settings }) {
 		takeOverOpen,
 		takeOverMessage,
 		takeOver,
-		releaseNote,
+		leave,
 		allPicked,
 		progressLabel,
 		progressValue,

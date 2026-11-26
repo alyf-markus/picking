@@ -13,6 +13,7 @@ from picking.api import (
 	get_picker,
 	get_reserved_entries,
 	get_serials_on_other_drafts,
+	get_shortfall_reasons,
 )
 
 # Write actions of the picking app. The picker needs read access to the Delivery Note;
@@ -34,11 +35,15 @@ def claim_note(delivery_note: str, take_over: bool = False) -> dict:
 
 
 @frappe.whitelist()
-def release_note(delivery_note: str):
-	"""Remove the current user's claim, e.g. after only looking at the note."""
+def release_note(delivery_note: str, only_if_unpicked: bool = False):
+	"""Remove the current user's claim, e.g. after only looking at the note. With
+	`only_if_unpicked` the claim stays when the user has already picked a line."""
 	note = lock_note(delivery_note)
-	if note.picking_user and note.picking_user != frappe.session.user:
+	user = frappe.session.user
+	if note.picking_user and note.picking_user != user:
 		frappe.throw(_("Nur {0} kann den Lieferschein freigeben.").format(note.picking_user))
+	if sbool(only_if_unpicked) and any(line.has_item_scanned and line.picked_by == user for line in note.items):
+		return
 	set_claim(note, None)
 
 
@@ -57,10 +62,15 @@ def scan(delivery_note: str, row: str, code: str, qty: float | None = None, seri
 
 @frappe.whitelist()
 def confirm_line(
-	delivery_note: str, row: str, qty: float, serial_nos: list | None = None, batch_no: str | None = None
+	delivery_note: str,
+	row: str,
+	qty: float,
+	serial_nos: list | None = None,
+	batch_no: str | None = None,
+	shortfall_reason: str | None = None,
 ):
-	"""Save a picked line. Less than the line's qty is a shortfall: the line is cut and
-	the configured recipients get a ToDo. A free serial number may replace one that is
+	"""Save a picked line. Less than the line's qty is a shortfall: it needs one of the
+	configured reasons, the line is cut and the configured recipients get a ToDo. A free serial number may replace one that is
 	reserved for the line's order when the settings allow it."""
 	qty = flt(qty)
 	serial_nos = parse_list(serial_nos)
@@ -73,6 +83,9 @@ def confirm_line(
 		frappe.throw(_("Die Menge muss zwischen 0 und {0} liegen.").format(line.qty))
 	if settings.capture_mode == "Nur Scan" and not line.scanned_at:
 		frappe.throw(_("Bitte die Position zuerst scannen."))
+	is_shortfall = qty < line.qty
+	if is_shortfall:
+		check_shortfall_reason(shortfall_reason)
 
 	stock_qty = qty * line.conversion_factor
 	replacements = []
@@ -92,6 +105,8 @@ def confirm_line(
 		line.qty = qty
 		line.has_item_scanned = 1
 		line.picked_by = frappe.session.user
+		line.picked_at = now_datetime()
+		line.shortfall_reason = shortfall_reason if is_shortfall else None
 		if item.has_serial_no or item.has_batch_no:
 			line.use_serial_batch_fields = 1
 		if item.has_serial_no:
@@ -99,23 +114,24 @@ def confirm_line(
 		if item.has_batch_no:
 			line.batch_no = batch_no
 		save_as_picker(note)
-		if qty < ordered_qty:
-			notify_shortfall(note, line, ordered_qty, qty)
+		if is_shortfall:
+			notify_shortfall(note, line, ordered_qty, qty, shortfall_reason)
 	except Exception:
 		frappe.db.rollback(save_point="picking_confirm")
 		raise
 
 
 @frappe.whitelist()
-def remove_line(delivery_note: str, row: str):
+def remove_line(delivery_note: str, row: str, shortfall_reason: str | None = None):
 	"""Drop a line of which nothing could be picked, and report it as a shortfall."""
+	check_shortfall_reason(shortfall_reason)
 	note = lock_claimed_note(delivery_note)
 	line = get_row(note, row)
 	if len(note.items) == 1:
 		frappe.throw(_("Die letzte Position eines Lieferscheins kann nicht entfernt werden."))
 	note.remove(line)
 	save_as_picker(note)
-	notify_shortfall(note, line, line.qty, 0)
+	notify_shortfall(note, line, line.qty, 0, shortfall_reason)
 
 
 @frappe.whitelist()
@@ -129,6 +145,8 @@ def reset_line(delivery_note: str, row: str):
 		line.qty = ordered - delivered
 	line.has_item_scanned = 0
 	line.picked_by = None
+	line.picked_at = None
+	line.shortfall_reason = None
 	line.scanned_at = None
 	line.serial_no = ""
 	line.batch_no = None
@@ -232,6 +250,13 @@ def get_item_flags(item_code: str):
 
 def parse_list(value) -> list:
 	return frappe.parse_json(value) if isinstance(value, str) else list(value or [])
+
+
+def check_shortfall_reason(reason: str | None):
+	if not reason:
+		frappe.throw(_("Bitte einen Grund für die Fehlmenge wählen."))
+	if reason not in get_shortfall_reasons():
+		frappe.throw(_("{0} ist kein eingestellter Grund für Fehlmengen.").format(reason))
 
 
 def throw_if(problem: str | None):
@@ -397,7 +422,7 @@ def replace_reserved_serial(reservation: str, old_serial: str, new_serial: str):
 	entry_doc.save()
 
 
-def notify_shortfall(note, line, ordered_qty: float, picked_qty: float):
+def notify_shortfall(note, line, ordered_qty: float, picked_qty: float, reason: str):
 	"""ToDo for each configured recipient: the configured user and every enabled user
 	with the configured role."""
 	settings = frappe.get_single("Picking Settings")
@@ -409,7 +434,7 @@ def notify_shortfall(note, line, ordered_qty: float, picked_qty: float):
 
 	order = _(", Auftrag {0}").format(line.against_sales_order) if line.against_sales_order else ""
 	description = _(
-		"Fehlmenge beim Picking: {0} ({1}) im Lager {2}, {3} von {4} {5} gepickt. Lieferschein {6}{7}, gepickt von {8}."
+		"Fehlmenge beim Picking: {0} ({1}) im Lager {2}, {3} von {4} {5} gepickt. Grund: {9}. Lieferschein {6}{7}, gepickt von {8}."
 	).format(
 		line.item_code,
 		line.item_name,
@@ -420,6 +445,7 @@ def notify_shortfall(note, line, ordered_qty: float, picked_qty: float):
 		note.name,
 		order,
 		frappe.session.user,
+		reason,
 	)
 	for user in recipients:
 		frappe.get_doc(

@@ -32,17 +32,23 @@
      },
      "children": [
       {
+       "baseStyles": {
+        "flexShrink": 0,
+        "minHeight": "48px",
+        "minWidth": "48px"
+       },
        "componentEvents": {
         "click": {
          "action": "Run Script",
          "event": "click",
-         "script": "backToList()"
+         "script": "leave()"
         }
        },
        "componentId": "Button-lsback",
        "componentName": "Button",
        "componentProps": {
         "icon": "lucide-arrow-left",
+        "size": "lg",
         "variant": "ghost"
        }
       },
@@ -113,8 +119,9 @@
          "componentId": "Alert-lsclaim",
          "componentName": "Alert",
          "componentProps": {
+          "description": "{{ claimHint }}",
           "theme": "amber",
-          "title": "{{ claimHint }}"
+          "title": "In Bearbeitung"
          }
         },
         {
@@ -325,27 +332,10 @@
         "display": "flex",
         "flexWrap": "wrap",
         "gap": "8px",
-        "justifyContent": "space-between",
+        "justifyContent": "flex-end",
         "paddingTop": "8px"
        },
        "children": [
-        {
-         "componentEvents": {
-          "click": {
-           "action": "Run Script",
-           "event": "click",
-           "script": "releaseNote()"
-          }
-         },
-         "componentId": "Button-lsrelease",
-         "componentName": "Button",
-         "componentProps": {
-          "iconLeft": "lucide-log-out",
-          "label": "Freigeben",
-          "size": "lg",
-          "variant": "subtle"
-         }
-        },
         {
          "componentEvents": {
           "click": {
@@ -372,7 +362,7 @@
        "componentId": "div-lsfooter",
        "componentName": "div",
        "originalElement": "div",
-       "visibilityCondition": "canEdit"
+       "visibilityCondition": "canSubmit"
       }
      ],
      "componentId": "div-lsbody",
@@ -441,7 +431,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 15:13:49.690431",
+ "modified": "2026-11-26 16:38:43.286973",
  "modified_by": "Administrator",
  "name": "lieferschein",
  "owner": "Administrator",
@@ -451,24 +441,13 @@
  "resources": [
   {
    "auto": 1,
-   "document_type": "Delivery Note",
-   "fetch_document_using_filters": 1,
-   "filters": "{\"name\": \"{{ route.params.name }}\"}",
-   "limit": 0,
-   "method": "GET",
-   "resource_name": "note",
-   "resource_type": "Document"
-  },
-  {
-   "auto": 1,
-   "document_name": "Picking Settings",
-   "document_type": "Picking Settings",
    "fetch_document_using_filters": 0,
-   "filters": "[]",
    "limit": 0,
    "method": "GET",
-   "resource_name": "settings",
-   "resource_type": "Document"
+   "params": "{\"delivery_note\": \"{{ route.params.name }}\"}",
+   "resource_name": "note",
+   "resource_type": "API Resource",
+   "url": "picking.api.get_note"
   }
  ],
  "route": "/picking/:name",

@@ -32,6 +32,11 @@
      },
      "children": [
       {
+       "baseStyles": {
+        "flexShrink": 0,
+        "minHeight": "48px",
+        "minWidth": "48px"
+       },
        "componentEvents": {
         "click": {
          "action": "Run Script",
@@ -43,6 +48,7 @@
        "componentName": "Button",
        "componentProps": {
         "icon": "lucide-arrow-left",
+        "size": "lg",
         "variant": "ghost"
        }
       },
@@ -238,6 +244,22 @@
         },
         {
          "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "FormControl-setreasons",
+         "componentName": "FormControl",
+         "componentProps": {
+          "description": "Ein Grund pro Zeile. Bei einer Fehlmenge muss einer davon gew\u00e4hlt werden.",
+          "label": "Gr\u00fcnde f\u00fcr Fehlmengen",
+          "modelValue": {
+           "$type": "variable",
+           "name": "shortfallReasons"
+          },
+          "type": "textarea"
+         }
+        },
+        {
+         "baseStyles": {
           "display": "flex",
           "gap": "8px",
           "justifyContent": "flex-end",
@@ -305,7 +327,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 15:14:32.167369",
+ "modified": "2026-11-26 16:43:01.105960",
  "modified_by": "Administrator",
  "name": "einstellungen",
  "owner": "Administrator",

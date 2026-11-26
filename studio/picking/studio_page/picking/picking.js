@@ -152,11 +152,16 @@ export default function setup({ router, warehouses, worklist }) {
 		return STATUS_THEMES[row.status]
 	}
 
-	// The date sits in the group heading, so the row names the customer, the draft note and the picker.
+	// The date sits in the group heading, so the row names the customer, the draft note and
+	// who is picking it (in progress) or who picked it (ready).
 	function metaLine(row) {
 		const parts = [row.customer_name]
 		if (row.draft_note) parts.push(`LS ${row.draft_note}`)
-		if (row.picking_user_name) parts.push(row.picking_user_name)
+		if (row.status === "ready" && row.picked_by_names?.length) {
+			parts.push(`gepickt von ${row.picked_by_names.join(", ")}`)
+		} else if (row.picking_user_name) {
+			parts.push(row.picking_user_name)
+		}
 		return parts.join(" · ")
 	}
 

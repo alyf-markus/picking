@@ -18,11 +18,12 @@ from picking.actions import (
 	scan,
 	submit_note,
 )
-from picking.api import get_line
+from picking.api import get_line, get_note, get_worklist
 
 WAREHOUSE = "_Test Warehouse - _TC"
 PICKER = "picker1@example.com"
 OTHER_PICKER = "picker2@example.com"
+NO_ROLE_USER = "norole@example.com"
 
 
 class TestPickingActions(ERPNextTestSuite):
@@ -39,9 +40,11 @@ class TestPickingActions(ERPNextTestSuite):
 			allow_serial_override=0,
 			shortfall_user="Administrator",
 			shortfall_role=None,
+			shortfall_reasons="Nicht gefunden\nBeschädigt\nFehlender Bestand",
 		)
 		for user in (PICKER, OTHER_PICKER):
-			make_user(user)
+			make_user(user, "Kommissionierer")
+		make_user(NO_ROLE_USER)
 
 	def set_picking_settings(self, **values):
 		settings = frappe.get_single("Picking Settings")
@@ -105,10 +108,22 @@ class TestPickingActions(ERPNextTestSuite):
 		note = self.draft_note(item_code, 4)
 
 		with self.set_user(PICKER):
-			confirm_line(note.name, note.items[0].name, qty=3)
+			self.assertRaises(frappe.ValidationError, confirm_line, note.name, note.items[0].name, qty=3)
+			self.assertRaises(
+				frappe.ValidationError,
+				confirm_line,
+				note.name,
+				note.items[0].name,
+				qty=3,
+				shortfall_reason="Hat der Hund gefressen",
+			)
+			confirm_line(note.name, note.items[0].name, qty=3, shortfall_reason="Beschädigt")
 
-		self.assertEqual(frappe.db.get_value("Delivery Note Item", note.items[0].name, "qty"), 3)
+		line = frappe.db.get_value("Delivery Note Item", note.items[0].name, ["qty", "shortfall_reason"], as_dict=True)
+		self.assertEqual((line.qty, line.shortfall_reason), (3, "Beschädigt"))
 		self.assertEqual(self.shortfall_todos(note), ["Administrator"])
+		description = frappe.db.get_value("ToDo", {"reference_name": note.name}, "description")
+		self.assertIn("Beschädigt", description)
 
 	def test_scan_only_rejects_a_line_without_scan(self):
 		self.set_picking_settings(capture_mode="Nur Scan")
@@ -244,7 +259,8 @@ class TestPickingActions(ERPNextTestSuite):
 		row = note.items[1].name
 
 		with self.set_user(PICKER):
-			remove_line(note.name, row)
+			self.assertRaises(frappe.ValidationError, remove_line, note.name, row)
+			remove_line(note.name, row, shortfall_reason="Nicht gefunden")
 
 		self.assertFalse(frappe.db.exists("Delivery Note Item", row))
 		self.assertEqual(self.shortfall_todos(note), ["Administrator"])
@@ -257,11 +273,12 @@ class TestPickingActions(ERPNextTestSuite):
 		row = note.items[0].name
 
 		with self.set_user(PICKER):
-			confirm_line(note.name, row, qty=3)
+			confirm_line(note.name, row, qty=3, shortfall_reason="Fehlender Bestand")
 			reset_line(note.name, row)
 
 		line = frappe.get_doc("Delivery Note Item", row)
 		self.assertEqual((line.has_item_scanned, line.picked_by, line.qty), (0, None, 4))
+		self.assertFalse(line.shortfall_reason)
 
 	# --- claims ---------------------------------------------------------------
 
@@ -279,6 +296,36 @@ class TestPickingActions(ERPNextTestSuite):
 			release_note(note.name)
 
 		self.assertIsNone(frappe.db.get_value("Delivery Note", note.name, "picking_user"))
+
+	def test_release_if_unpicked_keeps_a_note_the_user_picked_on(self):
+		item_code = self.make_stock_item("_Test Picking Release Unpicked")
+		self.receive(item_code, 5)
+		looked_at = self.draft_note(item_code, 1)
+		worked_on = self.draft_note(item_code, 1)
+
+		with self.set_user(PICKER):
+			claim_note(looked_at.name)
+			release_note(looked_at.name, only_if_unpicked=1)
+			confirm_line(worked_on.name, worked_on.items[0].name, qty=1)
+			release_note(worked_on.name, only_if_unpicked=1)
+
+		self.assertIsNone(frappe.db.get_value("Delivery Note", looked_at.name, "picking_user"))
+		self.assertEqual(frappe.db.get_value("Delivery Note", worked_on.name, "picking_user"), PICKER)
+
+	def test_picker_and_time_are_shown_for_picked_lines(self):
+		item_code = self.make_stock_item("_Test Picking Shown")
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 1)
+
+		with self.set_user(PICKER):
+			confirm_line(note.name, note.items[0].name, qty=1)
+			release_note(note.name)
+			line = get_note(note.name)["lines"][0]
+			row = next(row for row in get_worklist(WAREHOUSE)["rows"] if row["name"] == note.name)
+
+		self.assertEqual(line["picked_by_name"], "picker1")
+		self.assertTrue(line["picked_at"])
+		self.assertEqual((row["status"], row["picked_by_names"]), ("ready", ["picker1"]))
 
 	# --- orders and submit ----------------------------------------------------
 
@@ -310,12 +357,40 @@ class TestPickingActions(ERPNextTestSuite):
 			frappe.db.get_value("Delivery Note", note.name, ["docstatus", "picking_user"]), (1, None)
 		)
 
+	# --- rights ---------------------------------------------------------------
 
-def make_user(email):
+	def test_picker_role_reads_note_line_and_worklist(self):
+		item_code = self.make_stock_item(
+			"_Test Picking Role Batch", has_batch_no=1, create_new_batch=1, batch_number_series="_TPRB-.#####"
+		)
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 2)
+
+		with self.set_user(PICKER):
+			worklist = get_worklist(WAREHOUSE)
+			lines = get_note(note.name)["lines"]
+			batches = get_line(note.name, note.items[0].name)["batches"]
+
+		self.assertIn(note.name, [row["name"] for row in worklist["rows"]])
+		self.assertEqual([(line["item_code"], line["has_batch_no"]) for line in lines], [(item_code, 1)])
+		self.assertEqual([batch["free_qty"] for batch in batches], [5])
+
+	def test_user_without_picker_role_is_rejected(self):
+		item_code = self.make_stock_item("_Test Picking No Role")
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 1)
+
+		with self.set_user(NO_ROLE_USER):
+			self.assertRaises(frappe.PermissionError, get_worklist, WAREHOUSE)
+			self.assertRaises(frappe.PermissionError, claim_note, note.name)
+
+
+def make_user(email, role=None):
 	if frappe.db.exists("User", email):
 		return
 	user = frappe.get_doc(
 		{"doctype": "User", "email": email, "first_name": email.split("@")[0], "send_welcome_email": 0}
 	)
 	user.insert()
-	user.add_roles("Stock User")
+	if role:
+		user.add_roles(role)

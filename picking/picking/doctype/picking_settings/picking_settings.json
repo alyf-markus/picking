@@ -13,7 +13,8 @@
   "allow_serial_override",
   "shortfall_section",
   "shortfall_user",
-  "shortfall_role"
+  "shortfall_role",
+  "shortfall_reasons"
  ],
  "fields": [
   {
@@ -67,13 +68,22 @@
    "fieldtype": "Link",
    "label": "Fehlmengen melden an (Rolle)",
    "options": "Role"
+  },
+  {
+   "default": "Nicht gefunden\nBesch\u00e4digt\nFehlender Bestand",
+   "description": "Ein Grund pro Zeile. Bei einer Fehlmenge muss einer davon gew\u00e4hlt werden.",
+   "fieldname": "shortfall_reasons",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Gr\u00fcnde f\u00fcr Fehlmengen",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-26 15:06:22.926351",
+ "modified": "2026-11-26 16:41:50.838040",
  "modified_by": "Administrator",
  "module": "Picking",
  "name": "Picking Settings",

@@ -5,6 +5,9 @@
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
 picking.patches.add_picking_fields
+picking.patches.add_picker_role
+picking.patches.add_picked_at_field
+picking.patches.add_shortfall_reason
 
 [post_fixture_sync]
 # Patches added in this section will be executed after fixtures and customizations

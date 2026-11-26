@@ -1,5 +1,5 @@
 import frappe
-from erpnext.stock.doctype.batch.batch import get_batch_qty
+from erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle import get_batch_qty_for_stock
 from frappe.utils import get_fullname
 
 CLOSED_RESERVATION_STATUSES = ["Delivered", "Cancelled", "Closed"]
@@ -85,6 +85,7 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 			"items.item_code",
 			"items.stock_qty",
 			"items.has_item_scanned",
+			"items.picked_by",
 			"items.against_sales_order",
 		],
 		order_by="posting_date asc, name asc",
@@ -103,10 +104,13 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 				"sales_orders": {},
 				"line_count": 0,
 				"picked_count": 0,
+				"picked_by": set(),
 			},
 		)
 		note["line_count"] += 1
 		note["picked_count"] += line.has_item_scanned
+		if line.has_item_scanned and line.picked_by:
+			note["picked_by"].add(line.picked_by)
 		note["needed"][line.item_code] = note["needed"].get(line.item_code, 0) + line.stock_qty
 		orders = note["sales_orders"].setdefault(line.item_code, set())
 		if line.against_sales_order:
@@ -143,6 +147,7 @@ def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
 				"picked_count": note["picked_count"],
 				"missing_count": len(missing),
 				"status": status,
+				"picked_by_names": get_full_names(note["picked_by"]),
 				**get_picker(note["picking_user"]),
 			}
 		)
@@ -151,6 +156,10 @@ def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
 
 def get_picker(user: str | None) -> dict:
 	return {"picking_user": user, "picking_user_name": get_fullname(user) if user else None}
+
+
+def get_full_names(users: set) -> list[str]:
+	return sorted(get_fullname(user) for user in users)
 
 
 def take_note(pool: StockPool, note: dict):
@@ -199,6 +208,7 @@ def get_order_rows(warehouse: str, notes: list[dict], pool: StockPool, allow_par
 				"missing_count": len(missing),
 				"status": status,
 				"draft_note": draft["name"] if draft else None,
+				"picked_by_names": get_full_names(draft["picked_by"]) if draft else [],
 				**get_picker(draft["picking_user"] if draft else None),
 				"free_by_item": free_by_item,
 			}
@@ -249,6 +259,58 @@ def get_open_orders(warehouse: str) -> list[dict]:
 
 
 @frappe.whitelist()
+def get_note(delivery_note: str) -> dict:
+	"""A Delivery Note with its lines as the picker sees them: item flags, first barcode
+	and readable batch numbers, and whether the app may submit it."""
+	note = frappe.get_doc("Delivery Note", delivery_note)
+	note.check_permission("read")
+	item_codes = list({line.item_code for line in note.items})
+	items = {
+		item.name: item
+		for item in frappe.get_all(
+			"Item", filters={"name": ["in", item_codes]}, fields=["name", "has_serial_no", "has_batch_no"]
+		)
+	}
+	barcodes = {}
+	for barcode in frappe.get_all(
+		"Item Barcode",
+		filters={"parent": ["in", item_codes], "parenttype": "Item"},
+		fields=["parent", "barcode"],
+		order_by="idx",
+	):
+		barcodes.setdefault(barcode.parent, barcode.barcode)
+
+	return {
+		"name": note.name,
+		"customer_name": note.customer_name,
+		"posting_date": note.posting_date,
+		"warehouse": note.set_warehouse or (note.items[0].warehouse if note.items else None),
+		"docstatus": note.docstatus,
+		"allow_submit": frappe.db.get_single_value("Picking Settings", "allow_submit"),
+		"lines": [
+			{
+				"name": line.name,
+				"item_code": line.item_code,
+				"item_name": line.item_name,
+				"qty": line.qty,
+				"uom": line.uom,
+				"has_item_scanned": line.has_item_scanned,
+				"picked_by_name": get_fullname(line.picked_by) if line.picked_by else None,
+				"picked_at": line.picked_at,
+				"shortfall_reason": line.shortfall_reason,
+				"serial_no": line.serial_no,
+				"batch_no": line.batch_no,
+				"batch_id": frappe.db.get_value("Batch", line.batch_no, "batch_id") if line.batch_no else None,
+				"has_serial_no": items[line.item_code].has_serial_no,
+				"has_batch_no": items[line.item_code].has_batch_no,
+				"ean": barcodes.get(line.item_code),
+			}
+			for line in note.items
+		],
+	}
+
+
+@frappe.whitelist()
 def get_line(delivery_note: str, row: str) -> dict:
 	"""One Delivery Note line with what the picker needs: item data, settings and the
 	serial numbers or batches in the warehouse with their reservations."""
@@ -282,9 +344,16 @@ def get_line(delivery_note: str, row: str) -> dict:
 		"has_item_scanned": line.has_item_scanned,
 		"capture_mode": settings.capture_mode,
 		"allow_serial_override": settings.allow_serial_override,
+		"shortfall_reasons": get_shortfall_reasons(),
 		"serials": get_serials(line, reservations) if item.has_serial_no else [],
 		"batches": get_batches(line, reservations) if item.has_batch_no else [],
 	}
+
+
+def get_shortfall_reasons() -> list[str]:
+	"""The reasons a picker can give for a shortfall, one per line in Picking Settings."""
+	text = frappe.db.get_single_value("Picking Settings", "shortfall_reasons") or ""
+	return [reason.strip() for reason in text.split("\n") if reason.strip()]
 
 
 def split_serials(text: str | None) -> list[str]:
@@ -360,7 +429,8 @@ def get_serials_on_other_drafts(line) -> dict:
 
 def get_batches(line, reservations: list[dict]) -> list[dict]:
 	"""Batches with stock in the warehouse. `free_qty` leaves out what other orders hold."""
-	stock = get_batch_qty(item_code=line.item_code, warehouse=line.warehouse, ignore_reserved_stock=True)
+	# get_batch_qty would require read access on Batch, which pickers don't have.
+	stock = get_batch_qty_for_stock(item_code=line.item_code, warehouse=line.warehouse, ignore_reserved_stock=True)
 	result = []
 	for batch in stock:
 		if batch.qty <= 0:

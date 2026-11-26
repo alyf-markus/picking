@@ -32,6 +32,11 @@
      },
      "children": [
       {
+       "baseStyles": {
+        "flexShrink": 0,
+        "minHeight": "48px",
+        "minWidth": "48px"
+       },
        "componentEvents": {
         "click": {
          "action": "Run Script",
@@ -43,6 +48,7 @@
        "componentName": "Button",
        "componentProps": {
         "icon": "lucide-arrow-left",
+        "size": "lg",
         "variant": "ghost"
        }
       },
@@ -204,8 +210,27 @@
        "componentId": "Alert-posshortfall",
        "componentName": "Alert",
        "componentProps": {
+        "description": "{{ shortfallHint }}",
         "theme": "amber",
-        "title": "{{ shortfallHint }}"
+        "title": "Fehlmenge"
+       },
+       "visibilityCondition": "isShortfall"
+      },
+      {
+       "baseStyles": {
+        "width": "100%"
+       },
+       "componentId": "FormControl-posreason",
+       "componentName": "FormControl",
+       "componentProps": {
+        "label": "Grund der Fehlmenge",
+        "modelValue": {
+         "$type": "variable",
+         "name": "shortfallReason"
+        },
+        "options": "{{ shortfallReasons }}",
+        "size": "lg",
+        "type": "select"
        },
        "visibilityCondition": "isShortfall"
       },
@@ -255,8 +280,9 @@
        "componentId": "Alert-posmsg",
        "componentName": "Alert",
        "componentProps": {
+        "description": "{{ message.text }}",
         "theme": "{{ message.theme }}",
-        "title": "{{ message.text }}"
+        "title": "{{ messageTitle }}"
        },
        "visibilityCondition": "message.text"
       },
@@ -505,7 +531,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 15:13:50.252366",
+ "modified": "2026-11-26 16:43:00.637215",
  "modified_by": "Administrator",
  "name": "position",
  "owner": "Administrator",

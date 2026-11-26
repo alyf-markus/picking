@@ -27,6 +27,7 @@ export default function setup({ route, router, pickLine }) {
 	const saving = ref(false)
 	const selectedChoice = ref(null)
 	const resetOpen = ref(false)
+	const shortfallReason = ref("")
 	// Picked quantity in the row's UOM, prefilled with the full quantity. Less means a shortfall.
 	const pickQty = ref(0)
 
@@ -49,8 +50,14 @@ export default function setup({ route, router, pickLine }) {
 		focusScanInput()
 	}
 
+	const shortfallReasons = computed(() => [
+		{ label: "Grund wählen …", value: "" },
+		...(line.value?.shortfall_reasons || []).map((reason) => ({ label: reason, value: reason })),
+	])
+
 	const canConfirm = computed(() => {
 		if (!line.value) return false
+		if (isShortfall.value && !shortfallReason.value) return false
 		if (pickedQty.value === 0) return true
 		if (line.value.has_serial_no && serials.value.length !== neededSerials.value) return false
 		if (line.value.has_batch_no && !batch.value) return false
@@ -152,7 +159,11 @@ export default function setup({ route, router, pickLine }) {
 		saving.value = true
 		try {
 			if (pickedQty.value === 0) {
-				await call("picking.actions.remove_line", { delivery_note: noteName, row: rowName })
+				await call("picking.actions.remove_line", {
+					delivery_note: noteName,
+					row: rowName,
+					shortfall_reason: shortfallReason.value,
+				})
 			} else {
 				await call("picking.actions.confirm_line", {
 					delivery_note: noteName,
@@ -160,6 +171,7 @@ export default function setup({ route, router, pickLine }) {
 					qty: pickedQty.value,
 					serial_nos: serials.value,
 					batch_no: batch.value?.name,
+					shortfall_reason: isShortfall.value ? shortfallReason.value : null,
 				})
 			}
 			backToNote()
@@ -214,6 +226,7 @@ export default function setup({ route, router, pickLine }) {
 		const order = ownOrder.value ? ` · ${ownOrder.value}` : ""
 		return `${noteName}${order} · ${line.value.warehouse}`
 	})
+	const messageTitle = computed(() => ({ green: "Erfasst", amber: "Hinweis", red: "Nicht möglich" })[message.value.theme] || "")
 	const resetMessage =
 		"Die Position wird wieder auf „nicht gepickt“ gesetzt. Erfasste Seriennummern und Charge werden geleert."
 
@@ -224,6 +237,7 @@ export default function setup({ route, router, pickLine }) {
 			if (!data) return
 			line.value = data
 			pickQty.value = data.qty
+			shortfallReason.value = ""
 			serials.value = data.serial_nos
 			batch.value = data.batch_no ? { name: data.batch_no, batch_id: data.batch_id } : null
 			focusScanInput()
@@ -243,6 +257,7 @@ export default function setup({ route, router, pickLine }) {
 		choicePlaceholder,
 		selectedChoice,
 		message,
+		messageTitle,
 		saving,
 		canConfirm,
 		canReset,
@@ -255,6 +270,8 @@ export default function setup({ route, router, pickLine }) {
 		decreaseQty,
 		increaseQty,
 		isShortfall,
+		shortfallReason,
+		shortfallReasons,
 		qtyOfLabel,
 		confirmLabel,
 		shortfallHint,

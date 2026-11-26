@@ -11,6 +11,7 @@ export default function setup({ router, settings }) {
 	const allowSerialOverride = ref(false)
 	const shortfallUser = ref(null)
 	const shortfallRole = ref(null)
+	const shortfallReasons = ref("")
 
 	watch(
 		() => settings.doc,
@@ -23,6 +24,7 @@ export default function setup({ router, settings }) {
 			allowSerialOverride.value = Boolean(doc.allow_serial_override)
 			shortfallUser.value = doc.shortfall_user
 			shortfallRole.value = doc.shortfall_role
+			shortfallReasons.value = doc.shortfall_reasons
 		},
 		{ immediate: true },
 	)
@@ -44,6 +46,7 @@ export default function setup({ router, settings }) {
 				allow_serial_override: allowSerialOverride.value ? 1 : 0,
 				shortfall_user: shortfallUser.value || null,
 				shortfall_role: shortfallRole.value || null,
+				shortfall_reasons: shortfallReasons.value,
 			})
 			toast.success("Einstellungen gespeichert")
 		} catch (error) {
@@ -65,6 +68,7 @@ export default function setup({ router, settings }) {
 		allowSerialOverride,
 		shortfallUser,
 		shortfallRole,
+		shortfallReasons,
 		startOptions,
 		partialOptions,
 		captureOptions,
