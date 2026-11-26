@@ -1,0 +1,16 @@
+{
+ "app_home": "page-91d8a66d",
+ "app_name": "picking",
+ "app_title": "Picking",
+ "creation": "2026-11-20 11:33:05.591991",
+ "docstatus": 0,
+ "doctype": "Studio App",
+ "frappe_app": "picking",
+ "idx": 4,
+ "is_standard": 1,
+ "modified": "2026-11-26 12:53:57.177643",
+ "modified_by": "Administrator",
+ "name": "picking",
+ "owner": "Administrator",
+ "route": "picking"
+}

@@ -1,0 +1,97 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "creation": "2026-11-20 12:58:55.994870",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "start_from",
+  "partial_delivery",
+  "capture_mode",
+  "allow_submit",
+  "allow_serial_override"
+ ],
+ "fields": [
+  {
+   "default": "Lieferscheine",
+   "fieldname": "start_from",
+   "fieldtype": "Select",
+   "label": "Picking starten mit",
+   "options": "Lieferscheine\nAuftr\u00e4ge"
+  },
+  {
+   "default": "Nur voll lieferbare",
+   "depends_on": "eval:doc.start_from=='Auftr\u00e4ge'",
+   "fieldname": "partial_delivery",
+   "fieldtype": "Select",
+   "label": "Teillieferung",
+   "options": "Nur voll lieferbare\nVerf\u00fcgbare Menge liefern"
+  },
+  {
+   "default": "Scan oder Auswahl",
+   "fieldname": "capture_mode",
+   "fieldtype": "Select",
+   "label": "Erfassung",
+   "options": "Scan oder Auswahl\nNur Scan"
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_submit",
+   "fieldtype": "Check",
+   "label": "Lieferung in der App buchen"
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_serial_override",
+   "fieldtype": "Check",
+   "label": "Reservierte Seriennummern \u00fcberschreibbar"
+  }
+ ],
+ "grid_page_length": 50,
+ "issingle": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-11-26 12:53:47.057424",
+ "modified_by": "Administrator",
+ "module": "Picking",
+ "name": "Picking Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Stock User",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

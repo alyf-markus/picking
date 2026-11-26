@@ -1,0 +1,392 @@
+{
+ "allow_guest": 0,
+ "creation": "2026-11-20 12:23:56.962280",
+ "docstatus": 0,
+ "doctype": "Studio Page",
+ "draft_blocks": [
+  {
+   "baseStyles": {
+    "background": "var(--surface-base)",
+    "display": "flex",
+    "flexDirection": "column",
+    "flexShrink": 0,
+    "height": "100%",
+    "overflowX": "hidden",
+    "overflowY": "auto",
+    "width": "inherit"
+   },
+   "blockName": "body",
+   "children": [
+    {
+     "baseStyles": {
+      "alignItems": "center",
+      "borderColor": "var(--outline-gray-1)",
+      "borderStyle": "solid",
+      "borderWidth": "0px 0px 1px 0px",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexShrink": 0,
+      "gap": "12px",
+      "minHeight": "56px",
+      "padding": "8px 20px"
+     },
+     "children": [
+      {
+       "componentEvents": {
+        "click": {
+         "action": "Run Script",
+         "event": "click",
+         "script": "backToList()"
+        }
+       },
+       "componentId": "Button-lsback",
+       "componentName": "Button",
+       "componentProps": {
+        "icon": "lucide-arrow-left",
+        "variant": "ghost"
+       }
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "2px",
+        "minWidth": "0px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-8)",
+          "fontWeight": "600"
+         },
+         "componentId": "TextBlock-lstitle",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-lg",
+          "text": "{{ noteName }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-lsmeta",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "{{ noteMeta }}"
+         }
+        }
+       ],
+       "componentId": "div-lstitles",
+       "componentName": "div",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "div-lshead",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "8px 12px"
+     },
+     "originalElement": "div"
+    },
+    {
+     "baseStyles": {
+      "alignSelf": "center",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexDirection": "column",
+      "gap": "16px",
+      "maxWidth": "720px",
+      "padding": "20px 20px 40px 20px",
+      "width": "100%"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "color": "var(--ink-gray-5)"
+       },
+       "componentId": "TextBlock-lsmissing",
+       "componentName": "TextBlock",
+       "componentProps": {
+        "fontSize": "text-base",
+        "text": "Kein Lieferschein angegeben."
+       },
+       "visibilityCondition": "!noteName"
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "8px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-6)"
+         },
+         "componentId": "TextBlock-lsprogress",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "{{ progressLabel }}"
+         }
+        },
+        {
+         "componentId": "Progress-lsprogress",
+         "componentName": "Progress",
+         "componentProps": {
+          "size": "md",
+          "value": "{{ progressValue }}"
+         }
+        }
+       ],
+       "componentId": "div-lsprogress",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "loaded"
+      },
+      {
+       "componentId": "Alert-lsdone",
+       "componentName": "Alert",
+       "componentProps": {
+        "description": "Alle Positionen sind gepickt.",
+        "theme": "green",
+        "title": "Versandbereit"
+       },
+       "visibilityCondition": "allPicked"
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "12px",
+        "width": "100%"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "alignItems": "center",
+          "background": "{{ dataItem.has_item_scanned ? 'var(--surface-gray-1)' : 'var(--surface-base)' }}",
+          "borderColor": "var(--outline-gray-2)",
+          "borderRadius": "12px",
+          "borderStyle": "solid",
+          "borderWidth": "1px",
+          "boxSizing": "border-box",
+          "cursor": "pointer",
+          "display": "flex",
+          "gap": "16px",
+          "minHeight": "72px",
+          "padding": "16px"
+         },
+         "children": [
+          {
+           "baseStyles": {
+            "color": "var(--ink-green-5)",
+            "flexShrink": 0,
+            "height": "24px",
+            "width": "24px"
+           },
+           "componentId": "Icon-lspicked",
+           "componentName": "Icon",
+           "componentProps": {
+            "icon": "lucide-circle-check"
+           },
+           "visibilityCondition": "dataItem.has_item_scanned"
+          },
+          {
+           "baseStyles": {
+            "color": "var(--ink-gray-4)",
+            "flexShrink": 0,
+            "height": "24px",
+            "width": "24px"
+           },
+           "componentId": "Icon-lsopen",
+           "componentName": "Icon",
+           "componentProps": {
+            "icon": "lucide-circle"
+           },
+           "visibilityCondition": "!dataItem.has_item_scanned"
+          },
+          {
+           "baseStyles": {
+            "display": "flex",
+            "flex": "1",
+            "flexDirection": "column",
+            "gap": "4px",
+            "minWidth": "0px"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-9)",
+              "fontWeight": "600"
+             },
+             "componentId": "TextBlock-lsitem",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-lg",
+              "text": "{{ dataItem.item_name }}"
+             }
+            },
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-5)"
+             },
+             "componentId": "TextBlock-lsdetail",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-sm",
+              "text": "{{ lineDetail(dataItem) }}"
+             }
+            }
+           ],
+           "componentId": "div-lscardtext",
+           "componentName": "div",
+           "originalElement": "div"
+          },
+          {
+           "baseStyles": {
+            "color": "var(--ink-gray-9)",
+            "flexShrink": 0,
+            "fontWeight": "600",
+            "whiteSpace": "nowrap"
+           },
+           "componentId": "TextBlock-lsqty",
+           "componentName": "TextBlock",
+           "componentProps": {
+            "fontSize": "text-xl",
+            "text": "{{ formatQty(dataItem) }}"
+           }
+          }
+         ],
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "openLine(dataItem.name)"
+          }
+         },
+         "componentId": "div-lscard",
+         "componentName": "div",
+         "originalElement": "div"
+        }
+       ],
+       "componentId": "Repeater-lslines",
+       "componentName": "Repeater",
+       "componentProps": {
+        "data": "{{ lines }}",
+        "dataKey": "name",
+        "emptyStateMessage": "L\u00e4dt \u2026"
+       }
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "justifyContent": "flex-end",
+        "paddingTop": "8px"
+       },
+       "children": [
+        {
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "confirmOpen.value = true"
+          }
+         },
+         "componentId": "Button-lssubmit",
+         "componentName": "Button",
+         "componentProps": {
+          "iconLeft": "lucide-truck",
+          "label": "Lieferung abschlie\u00dfen",
+          "loading": "{{ submitting }}",
+          "size": "lg",
+          "variant": "solid"
+         },
+         "mobileStyles": {
+          "width": "100%"
+         }
+        }
+       ],
+       "componentId": "div-lsfooter",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "canSubmit"
+      }
+     ],
+     "componentId": "div-lsbody",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "12px 12px 40px 12px"
+     },
+     "originalElement": "div"
+    },
+    {
+     "componentId": "Dialog-lsconfirm",
+     "componentName": "Dialog",
+     "componentProps": {
+      "actions": [
+       {
+        "label": "Buchen",
+        "onClick": "() => { submitNote() }",
+        "variant": "solid"
+       },
+       {
+        "label": "Abbrechen",
+        "onClick": "() => { confirmOpen.value = false }",
+        "variant": "subtle"
+       }
+      ],
+      "message": "{{ confirmMessage }}",
+      "modelValue": {
+       "$type": "variable",
+       "name": "confirmOpen"
+      },
+      "title": "Lieferung abschlie\u00dfen?"
+     }
+    }
+   ],
+   "componentId": "root",
+   "componentName": "div",
+   "componentProps": {},
+   "componentSlots": {},
+   "originalElement": "body"
+  }
+ ],
+ "frappe_app": "picking",
+ "idx": 0,
+ "is_standard": 1,
+ "modified": "2026-11-26 12:53:57.170563",
+ "modified_by": "Administrator",
+ "name": "lieferschein",
+ "owner": "Administrator",
+ "page_name": "page-91084f71",
+ "page_title": "Lieferschein",
+ "published": 0,
+ "resources": [
+  {
+   "auto": 1,
+   "document_type": "Delivery Note",
+   "fetch_document_using_filters": 1,
+   "filters": "{\"name\": \"{{ route.params.name }}\"}",
+   "limit": 0,
+   "method": "GET",
+   "resource_name": "note",
+   "resource_type": "Document"
+  },
+  {
+   "auto": 1,
+   "document_name": "Picking Settings",
+   "document_type": "Picking Settings",
+   "fetch_document_using_filters": 0,
+   "filters": "[]",
+   "limit": 0,
+   "method": "GET",
+   "resource_name": "settings",
+   "resource_type": "Document"
+  }
+ ],
+ "route": "/picking/:name",
+ "studio_app": "picking"
+}

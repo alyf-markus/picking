@@ -1,0 +1,495 @@
+{
+ "allow_guest": 0,
+ "blocks": [
+  {
+   "baseStyles": {
+    "background": "var(--surface-base)",
+    "display": "flex",
+    "flexDirection": "column",
+    "flexShrink": 0,
+    "height": "100%",
+    "overflowX": "hidden",
+    "overflowY": "auto",
+    "width": "inherit"
+   },
+   "blockName": "body",
+   "children": [
+    {
+     "baseStyles": {
+      "alignItems": "center",
+      "borderColor": "var(--outline-gray-1)",
+      "borderStyle": "solid",
+      "borderWidth": "0px 0px 1px 0px",
+      "display": "flex",
+      "flexShrink": 0,
+      "gap": "12px",
+      "justifyContent": "space-between",
+      "minHeight": "48px",
+      "padding": "0px 20px"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "color": "var(--ink-gray-8)",
+        "fontWeight": "600"
+       },
+       "componentId": "TextBlock-pktitle",
+       "componentName": "TextBlock",
+       "componentProps": {
+        "fontSize": "text-lg",
+        "text": "{{ pageTitle }}"
+       }
+      },
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "display": "flex",
+        "gap": "8px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "width": "14rem"
+         },
+         "componentId": "Select-pkwh",
+         "componentName": "Select",
+         "componentProps": {
+          "modelValue": {
+           "$type": "variable",
+           "name": "warehouse"
+          },
+          "options": "{{ warehouseOptions }}",
+          "placeholder": "Lager w\u00e4hlen"
+         },
+         "mobileStyles": {
+          "width": "11rem"
+         }
+        },
+        {
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "loadRows()"
+          }
+         },
+         "componentId": "Button-pkrefresh",
+         "componentName": "Button",
+         "componentProps": {
+          "icon": "lucide-refresh-cw",
+          "loading": "{{ loading }}",
+          "variant": "subtle"
+         }
+        },
+        {
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "openSettings()"
+          }
+         },
+         "componentId": "Button-pksettings",
+         "componentName": "Button",
+         "componentProps": {
+          "icon": "lucide-settings",
+          "variant": "ghost"
+         }
+        }
+       ],
+       "componentId": "div-pkactions",
+       "componentName": "div",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "div-pkhead",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "0px 12px"
+     },
+     "originalElement": "div"
+    },
+    {
+     "baseStyles": {
+      "alignSelf": "center",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexDirection": "column",
+      "gap": "8px",
+      "maxWidth": "940px",
+      "padding": "20px 20px 40px 20px",
+      "width": "100%"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "alignSelf": "flex-start",
+        "maxWidth": "100%",
+        "overflowX": "auto"
+       },
+       "componentId": "TabButtons-pkfilter",
+       "componentName": "TabButtons",
+       "componentProps": {
+        "modelValue": {
+         "$type": "variable",
+         "name": "filter"
+        },
+        "options": "{{ tabOptions }}"
+       }
+      },
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "borderColor": "var(--outline-gray-1)",
+        "borderStyle": "solid",
+        "borderWidth": "0px 0px 1px 0px",
+        "display": "grid",
+        "gridTemplateColumns": "minmax(0, 1fr) 5rem 10.5rem",
+        "minHeight": "32px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-pkh1",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "{{ firstHeader }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-pkh2",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "Gepickt"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-pkh3",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "Status"
+         }
+        }
+       ],
+       "componentId": "div-pkcolhead",
+       "componentName": "div",
+       "mobileStyles": {
+        "gridTemplateColumns": "minmax(0, 1fr) 3.5rem 9rem"
+       },
+       "originalElement": "div",
+       "visibilityCondition": "filteredRows.length"
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "width": "100%"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "display": "flex",
+          "flexDirection": "column"
+         },
+         "children": [
+          {
+           "baseStyles": {
+            "color": "{{ groupColor(dataItem) }}",
+            "fontWeight": "600",
+            "padding": "16px 0px 6px 0px"
+           },
+           "componentId": "TextBlock-pkgroup",
+           "componentName": "TextBlock",
+           "componentProps": {
+            "fontSize": "text-sm",
+            "text": "{{ groupTitle(dataItem) }}"
+           }
+          },
+          {
+           "baseStyles": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "alignItems": "center",
+              "borderColor": "var(--outline-gray-1)",
+              "borderStyle": "solid",
+              "borderWidth": "0px 0px 1px 0px",
+              "boxSizing": "border-box",
+              "cursor": "pointer",
+              "display": "grid",
+              "gridTemplateColumns": "minmax(0, 1fr) 5rem 10.5rem",
+              "minHeight": "52px",
+              "padding": "6px 0px"
+             },
+             "children": [
+              {
+               "baseStyles": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "2px",
+                "minWidth": "0px",
+                "paddingRight": "12px"
+               },
+               "children": [
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-8)"
+                 },
+                 "componentId": "TextBlock-pkname",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "fontSize": "text-base",
+                  "text": "{{ dataItem.name }}"
+                 }
+                },
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-5)",
+                  "overflow": "hidden",
+                  "textOverflow": "ellipsis",
+                  "whiteSpace": "nowrap"
+                 },
+                 "componentId": "TextBlock-pkmeta",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "fontSize": "text-sm",
+                  "text": "{{ metaLine(dataItem) }}"
+                 }
+                }
+               ],
+               "componentId": "div-pkc1",
+               "componentName": "div",
+               "originalElement": "div"
+              },
+              {
+               "baseStyles": {
+                "boxSizing": "border-box",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "6px",
+                "paddingRight": "12px"
+               },
+               "children": [
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-7)"
+                 },
+                 "componentId": "TextBlock-pkcount",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "fontSize": "text-sm",
+                  "text": "{{ countLabel(dataItem) }}"
+                 }
+                },
+                {
+                 "baseStyles": {
+                  "width": "100%"
+                 },
+                 "componentId": "Progress-pkpicked",
+                 "componentName": "Progress",
+                 "componentProps": {
+                  "size": "sm",
+                  "value": "{{ pickedPercent(dataItem) }}"
+                 },
+                 "visibilityCondition": "hasPickProgress(dataItem)"
+                }
+               ],
+               "componentId": "div-pkpicked",
+               "componentName": "div",
+               "originalElement": "div"
+              },
+              {
+               "baseStyles": {
+                "display": "flex"
+               },
+               "children": [
+                {
+                 "componentId": "Badge-pkstatus",
+                 "componentName": "Badge",
+                 "componentProps": {
+                  "label": "{{ statusLabel(dataItem) }}",
+                  "theme": "{{ statusTheme(dataItem) }}",
+                  "variant": "subtle"
+                 },
+                 "componentSlots": {
+                  "prefix": {
+                   "slotContent": [
+                    {
+                     "baseStyles": {
+                      "height": "12px",
+                      "width": "12px"
+                     },
+                     "componentId": "Icon-pkready",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-check"
+                     },
+                     "visibilityCondition": "dataItem.status === 'ready'"
+                    }
+                   ],
+                   "slotName": "prefix"
+                  }
+                 }
+                }
+               ],
+               "componentId": "div-pkc3",
+               "componentName": "div",
+               "originalElement": "div"
+              }
+             ],
+             "componentEvents": {
+              "click": {
+               "action": "Run Script",
+               "event": "click",
+               "script": "openRow(dataItem)"
+              }
+             },
+             "componentId": "div-pkrow",
+             "componentName": "div",
+             "mobileStyles": {
+              "gridTemplateColumns": "minmax(0, 1fr) 3.5rem 9rem"
+             },
+             "originalElement": "div"
+            }
+           ],
+           "componentId": "Repeater-pkrows",
+           "componentName": "Repeater",
+           "componentProps": {
+            "data": "{{ dataItem.rows }}",
+            "dataKey": "name"
+           }
+          }
+         ],
+         "componentId": "div-pkgroup",
+         "componentName": "div",
+         "originalElement": "div"
+        }
+       ],
+       "componentId": "Repeater-pkgroups",
+       "componentName": "Repeater",
+       "componentProps": {
+        "data": "{{ groups }}",
+        "dataKey": "key",
+        "emptyStateMessage": ""
+       }
+      },
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "12px",
+        "padding": "64px 0px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "background": "var(--surface-gray-2)",
+          "borderRadius": "9999px",
+          "color": "var(--ink-gray-5)",
+          "display": "flex",
+          "padding": "12px"
+         },
+         "children": [
+          {
+           "componentId": "Icon-pkempty",
+           "componentName": "Icon",
+           "componentProps": {
+            "icon": "lucide-package-check"
+           }
+          }
+         ],
+         "componentId": "div-pkemptyicon",
+         "componentName": "div",
+         "originalElement": "div"
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-7)"
+         },
+         "componentId": "TextBlock-pkemptytitle",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-base",
+          "text": "{{ emptyTitle }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-pkemptycaption",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "In diesem Lager gibt es nichts zu picken."
+         }
+        }
+       ],
+       "componentId": "div-pkempty",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "!loading && !filteredRows.length"
+      }
+     ],
+     "componentId": "div-pkbody",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "12px 12px 40px 12px"
+     },
+     "originalElement": "div"
+    }
+   ],
+   "componentId": "root",
+   "componentName": "div",
+   "componentProps": {},
+   "componentSlots": {},
+   "originalElement": "body"
+  }
+ ],
+ "creation": "2026-11-20 11:33:05.773809",
+ "docstatus": 0,
+ "doctype": "Studio Page",
+ "frappe_app": "picking",
+ "idx": 0,
+ "is_standard": 1,
+ "modified": "2026-11-26 12:53:57.170563",
+ "modified_by": "Administrator",
+ "name": "picking",
+ "owner": "Administrator",
+ "page_name": "page-91d8a66d",
+ "page_title": "Picking",
+ "published": 0,
+ "resources": [
+  {
+   "auto": 1,
+   "document_type": "Warehouse",
+   "fetch_document_using_filters": 0,
+   "fields": "[\"name\"]",
+   "filters": "{\"is_group\": 0, \"disabled\": 0}",
+   "limit": 100,
+   "method": "GET",
+   "resource_name": "warehouses",
+   "resource_type": "Document List",
+   "sort_field": "name",
+   "sort_order": "ASC"
+  }
+ ],
+ "route": "/picking",
+ "studio_app": "picking"
+}

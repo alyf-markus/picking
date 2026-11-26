@@ -1,0 +1,285 @@
+{
+ "allow_guest": 0,
+ "creation": "2026-11-20 13:06:27.906918",
+ "docstatus": 0,
+ "doctype": "Studio Page",
+ "draft_blocks": [
+  {
+   "baseStyles": {
+    "background": "var(--surface-base)",
+    "display": "flex",
+    "flexDirection": "column",
+    "flexShrink": 0,
+    "height": "100%",
+    "overflowX": "hidden",
+    "overflowY": "auto",
+    "width": "inherit"
+   },
+   "blockName": "body",
+   "children": [
+    {
+     "baseStyles": {
+      "alignItems": "center",
+      "borderColor": "var(--outline-gray-1)",
+      "borderStyle": "solid",
+      "borderWidth": "0px 0px 1px 0px",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexShrink": 0,
+      "gap": "12px",
+      "minHeight": "56px",
+      "padding": "8px 20px"
+     },
+     "children": [
+      {
+       "componentEvents": {
+        "click": {
+         "action": "Run Script",
+         "event": "click",
+         "script": "backToList()"
+        }
+       },
+       "componentId": "Button-setback",
+       "componentName": "Button",
+       "componentProps": {
+        "icon": "lucide-arrow-left",
+        "variant": "ghost"
+       }
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "2px",
+        "minWidth": "0px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-8)",
+          "fontWeight": "600"
+         },
+         "componentId": "TextBlock-settitle",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-lg",
+          "text": "Einstellungen"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-setmeta",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "Picking"
+         }
+        }
+       ],
+       "componentId": "div-settitles",
+       "componentName": "div",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "div-sethead",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "8px 12px"
+     },
+     "originalElement": "div"
+    },
+    {
+     "baseStyles": {
+      "alignSelf": "center",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexDirection": "column",
+      "gap": "16px",
+      "maxWidth": "576px",
+      "padding": "20px 20px 40px 20px",
+      "width": "100%"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "16px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "FormControl-setstart",
+         "componentName": "FormControl",
+         "componentProps": {
+          "label": "Picking starten mit",
+          "modelValue": {
+           "$type": "variable",
+           "name": "startFrom"
+          },
+          "options": "{{ startOptions }}",
+          "type": "select"
+         }
+        },
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "FormControl-setpartial",
+         "componentName": "FormControl",
+         "componentProps": {
+          "description": "Gilt nur, wenn das Picking mit Auftr\u00e4gen startet.",
+          "label": "Teillieferung",
+          "modelValue": {
+           "$type": "variable",
+           "name": "partialDelivery"
+          },
+          "options": "{{ partialOptions }}",
+          "type": "select"
+         },
+         "visibilityCondition": "startFrom === 'Auftr\u00e4ge'"
+        },
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "FormControl-setcapture",
+         "componentName": "FormControl",
+         "componentProps": {
+          "label": "Erfassung",
+          "modelValue": {
+           "$type": "variable",
+           "name": "captureMode"
+          },
+          "options": "{{ captureOptions }}",
+          "type": "select"
+         }
+        },
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "FormControl-setsubmit",
+         "componentName": "FormControl",
+         "componentProps": {
+          "description": "Ist ein Lieferschein versandbereit, kann er auf der Lieferschein-Seite gebucht werden.",
+          "label": "Lieferung in der App buchen",
+          "modelValue": {
+           "$type": "variable",
+           "name": "allowSubmit"
+          },
+          "type": "checkbox"
+         }
+        },
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "FormControl-setoverride",
+         "componentName": "FormControl",
+         "componentProps": {
+          "description": "Gilt f\u00fcr harte Reservierungen aus ERPNext: Eine neu erfasste Seriennummer ersetzt die reservierte; die alte wird frei.",
+          "label": "Reservierte Seriennummern \u00fcberschreibbar",
+          "modelValue": {
+           "$type": "variable",
+           "name": "allowSerialOverride"
+          },
+          "type": "checkbox"
+         }
+        },
+        {
+         "baseStyles": {
+          "display": "flex",
+          "gap": "8px",
+          "justifyContent": "flex-end",
+          "paddingTop": "8px"
+         },
+         "children": [
+          {
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "backToList()"
+            }
+           },
+           "componentId": "Button-setcancel",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Zur\u00fcck",
+            "variant": "subtle"
+           }
+          },
+          {
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "save()"
+            }
+           },
+           "componentId": "Button-setsave",
+           "componentName": "Button",
+           "componentProps": {
+            "disabled": "{{ !loaded }}",
+            "label": "Speichern",
+            "loading": "{{ saving }}",
+            "variant": "solid"
+           }
+          }
+         ],
+         "componentId": "div-setfooter",
+         "componentName": "div",
+         "originalElement": "div"
+        }
+       ],
+       "componentId": "div-setform",
+       "componentName": "div",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "div-setbody",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "12px 12px 40px 12px"
+     },
+     "originalElement": "div"
+    }
+   ],
+   "componentId": "root",
+   "componentName": "div",
+   "componentProps": {},
+   "componentSlots": {},
+   "originalElement": "body"
+  }
+ ],
+ "frappe_app": "picking",
+ "idx": 0,
+ "is_standard": 1,
+ "modified": "2026-11-26 12:53:57.170563",
+ "modified_by": "Administrator",
+ "name": "einstellungen",
+ "owner": "Administrator",
+ "page_name": "page-eb6700d5",
+ "page_title": "Einstellungen",
+ "published": 0,
+ "resources": [
+  {
+   "auto": 1,
+   "document_name": "Picking Settings",
+   "document_type": "Picking Settings",
+   "fetch_document_using_filters": 0,
+   "filters": "[]",
+   "limit": 0,
+   "method": "GET",
+   "resource_name": "settings",
+   "resource_type": "Document"
+  }
+ ],
+ "route": "/picking/settings",
+ "studio_app": "picking"
+}

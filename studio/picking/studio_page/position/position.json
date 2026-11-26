@@ -1,0 +1,465 @@
+{
+ "allow_guest": 0,
+ "creation": "2026-11-20 12:24:01.684759",
+ "docstatus": 0,
+ "doctype": "Studio Page",
+ "draft_blocks": [
+  {
+   "baseStyles": {
+    "background": "var(--surface-base)",
+    "display": "flex",
+    "flexDirection": "column",
+    "flexShrink": 0,
+    "height": "100%",
+    "overflowX": "hidden",
+    "overflowY": "auto",
+    "width": "inherit"
+   },
+   "blockName": "body",
+   "children": [
+    {
+     "baseStyles": {
+      "alignItems": "center",
+      "borderColor": "var(--outline-gray-1)",
+      "borderStyle": "solid",
+      "borderWidth": "0px 0px 1px 0px",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexShrink": 0,
+      "gap": "12px",
+      "minHeight": "56px",
+      "padding": "8px 20px"
+     },
+     "children": [
+      {
+       "componentEvents": {
+        "click": {
+         "action": "Run Script",
+         "event": "click",
+         "script": "backToNote()"
+        }
+       },
+       "componentId": "Button-posback",
+       "componentName": "Button",
+       "componentProps": {
+        "icon": "lucide-arrow-left",
+        "variant": "ghost"
+       }
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "2px",
+        "minWidth": "0px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-8)",
+          "fontWeight": "600"
+         },
+         "componentId": "TextBlock-postitle",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-lg",
+          "text": "{{ line ? line.item_name : '' }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-posmeta",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "{{ lineMeta }}"
+         }
+        }
+       ],
+       "componentId": "div-postitles",
+       "componentName": "div",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "div-poshead",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "8px 12px"
+     },
+     "originalElement": "div"
+    },
+    {
+     "baseStyles": {
+      "alignSelf": "center",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexDirection": "column",
+      "gap": "16px",
+      "maxWidth": "576px",
+      "padding": "20px 20px 40px 20px",
+      "width": "100%"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "8px",
+        "padding": "8px 0px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-7)"
+         },
+         "componentId": "TextBlock-posidentity",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-base",
+          "text": "{{ identity }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "alignItems": "center",
+          "display": "flex",
+          "gap": "16px",
+          "justifyContent": "center"
+         },
+         "children": [
+          {
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "decreaseQty()"
+            }
+           },
+           "componentId": "Button-posminus",
+           "componentName": "Button",
+           "componentProps": {
+            "icon": "lucide-minus",
+            "size": "lg",
+            "variant": "subtle"
+           }
+          },
+          {
+           "baseStyles": {
+            "textAlign": "center",
+            "width": "6rem"
+           },
+           "componentId": "TextInput-posqty",
+           "componentName": "TextInput",
+           "componentProps": {
+            "modelValue": {
+             "$type": "variable",
+             "name": "pickQty"
+            },
+            "size": "lg",
+            "type": "number",
+            "variant": "outline"
+           }
+          },
+          {
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "increaseQty()"
+            }
+           },
+           "componentId": "Button-posplus",
+           "componentName": "Button",
+           "componentProps": {
+            "icon": "lucide-plus",
+            "size": "lg",
+            "variant": "subtle"
+           }
+          }
+         ],
+         "componentId": "div-posstepper",
+         "componentName": "div",
+         "originalElement": "div"
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "TextBlock-posqtyof",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "{{ qtyOfLabel }}"
+         }
+        }
+       ],
+       "componentId": "div-posqty",
+       "componentName": "div",
+       "originalElement": "div"
+      },
+      {
+       "componentId": "Alert-posshortfall",
+       "componentName": "Alert",
+       "componentProps": {
+        "theme": "amber",
+        "title": "{{ shortfallHint }}"
+       },
+       "visibilityCondition": "isShortfall"
+      },
+      {
+       "baseStyles": {
+        "width": "100%"
+       },
+       "componentEvents": {
+        "keydown.enter": {
+         "action": "Run Script",
+         "event": "keydown.enter",
+         "script": "handleScan()"
+        }
+       },
+       "componentId": "TextInput-posscan",
+       "componentName": "TextInput",
+       "componentProps": {
+        "id": "pick-scan",
+        "modelValue": {
+         "$type": "variable",
+         "name": "scanCode"
+        },
+        "placeholder": "{{ scanPlaceholder }}",
+        "size": "lg",
+        "variant": "outline"
+       }
+      },
+      {
+       "baseStyles": {
+        "width": "100%"
+       },
+       "componentId": "Select-poschoice",
+       "componentName": "Select",
+       "componentProps": {
+        "emptyText": "Keine verf\u00fcgbar",
+        "modelValue": {
+         "$type": "variable",
+         "name": "selectedChoice"
+        },
+        "options": "{{ choiceOptions }}",
+        "placeholder": "{{ choicePlaceholder }}",
+        "size": "lg"
+       },
+       "visibilityCondition": "showChoices"
+      },
+      {
+       "componentId": "Alert-posmsg",
+       "componentName": "Alert",
+       "componentProps": {
+        "theme": "{{ message.theme }}",
+        "title": "{{ message.text }}"
+       },
+       "visibilityCondition": "message.text"
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "4px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-6)"
+         },
+         "componentId": "TextBlock-posserialhead",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-sm",
+          "text": "{{ serialProgress }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": "0px",
+          "width": "100%"
+         },
+         "children": [
+          {
+           "baseStyles": {
+            "alignItems": "center",
+            "borderColor": "var(--outline-gray-1)",
+            "borderStyle": "solid",
+            "borderWidth": "0px 0px 1px 0px",
+            "display": "flex",
+            "gap": "8px",
+            "justifyContent": "space-between",
+            "minHeight": "44px"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-8)"
+             },
+             "componentId": "TextBlock-posserial",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-base",
+              "text": "{{ dataItem.serial_no }}"
+             }
+            },
+            {
+             "componentEvents": {
+              "click": {
+               "action": "Run Script",
+               "event": "click",
+               "script": "removeSerial(dataItem.serial_no)"
+              }
+             },
+             "componentId": "Button-posserialremove",
+             "componentName": "Button",
+             "componentProps": {
+              "icon": "lucide-x",
+              "variant": "ghost"
+             }
+            }
+           ],
+           "componentId": "div-posserial",
+           "componentName": "div",
+           "originalElement": "div"
+          }
+         ],
+         "componentId": "Repeater-posserials",
+         "componentName": "Repeater",
+         "componentProps": {
+          "data": "{{ serialRows }}",
+          "dataKey": "serial_no",
+          "emptyStateMessage": "Noch keine Seriennummer erfasst"
+         }
+        }
+       ],
+       "componentId": "div-posserials",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "line && line.has_serial_no"
+      },
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "display": "flex",
+        "gap": "8px",
+        "minHeight": "44px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-5)"
+         },
+         "componentId": "Icon-posbatch",
+         "componentName": "Icon",
+         "componentProps": {
+          "icon": "lucide-package"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-8)"
+         },
+         "componentId": "TextBlock-posbatch",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-base",
+          "text": "{{ batchLabel }}"
+         }
+        }
+       ],
+       "componentId": "div-posbatch",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "line && line.has_batch_no"
+      },
+      {
+       "baseStyles": {
+        "display": "flex",
+        "gap": "8px",
+        "justifyContent": "flex-end",
+        "paddingTop": "8px"
+       },
+       "children": [
+        {
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "backToNote()"
+          }
+         },
+         "componentId": "Button-poscancel",
+         "componentName": "Button",
+         "componentProps": {
+          "label": "Abbrechen",
+          "size": "lg",
+          "variant": "subtle"
+         },
+         "mobileStyles": {
+          "flex": "1"
+         }
+        },
+        {
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "confirmPicked()"
+          }
+         },
+         "componentId": "Button-posconfirm",
+         "componentName": "Button",
+         "componentProps": {
+          "disabled": "{{ !canConfirm }}",
+          "iconLeft": "lucide-check",
+          "label": "{{ confirmLabel }}",
+          "loading": "{{ saving }}",
+          "size": "lg",
+          "variant": "solid"
+         },
+         "mobileStyles": {
+          "flex": "1"
+         },
+         "visibilityCondition": "!scanOnly || isShortfall"
+        }
+       ],
+       "componentId": "div-posfooter",
+       "componentName": "div",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "div-posbody",
+     "componentName": "div",
+     "mobileStyles": {
+      "padding": "12px 12px 40px 12px"
+     },
+     "originalElement": "div"
+    }
+   ],
+   "componentId": "root",
+   "componentName": "div",
+   "componentProps": {},
+   "componentSlots": {},
+   "originalElement": "body"
+  }
+ ],
+ "frappe_app": "picking",
+ "idx": 0,
+ "is_standard": 1,
+ "modified": "2026-11-26 12:53:57.170563",
+ "modified_by": "Administrator",
+ "name": "position",
+ "owner": "Administrator",
+ "page_name": "page-45c95677",
+ "page_title": "Position",
+ "published": 0,
+ "route": "/picking/:name/:row",
+ "studio_app": "picking"
+}
