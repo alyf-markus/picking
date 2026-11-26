@@ -193,6 +193,51 @@
         },
         {
          "baseStyles": {
+          "color": "var(--ink-gray-8)",
+          "fontWeight": "600",
+          "paddingTop": "8px"
+         },
+         "componentId": "TextBlock-setshorthead",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-lg",
+          "text": "Fehlmengen"
+         }
+        },
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "Link-setshortuser",
+         "componentName": "Link",
+         "componentProps": {
+          "description": "Bekommt bei jeder Fehlmenge ein ToDo mit Benachrichtigung.",
+          "doctype": "User",
+          "label": "Melden an (Person)",
+          "modelValue": {
+           "$type": "variable",
+           "name": "shortfallUser"
+          }
+         }
+        },
+        {
+         "baseStyles": {
+          "width": "100%"
+         },
+         "componentId": "Link-setshortrole",
+         "componentName": "Link",
+         "componentProps": {
+          "description": "Jeder aktive Benutzer mit dieser Rolle bekommt ein ToDo.",
+          "doctype": "Role",
+          "label": "Melden an (Rolle)",
+          "modelValue": {
+           "$type": "variable",
+           "name": "shortfallRole"
+          }
+         }
+        },
+        {
+         "baseStyles": {
           "display": "flex",
           "gap": "8px",
           "justifyContent": "flex-end",
@@ -260,7 +305,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 12:53:57.170563",
+ "modified": "2026-11-26 15:14:32.167369",
  "modified_by": "Administrator",
  "name": "einstellungen",
  "owner": "Administrator",

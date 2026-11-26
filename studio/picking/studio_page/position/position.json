@@ -382,11 +382,38 @@
       {
        "baseStyles": {
         "display": "flex",
+        "flexWrap": "wrap",
         "gap": "8px",
         "justifyContent": "flex-end",
         "paddingTop": "8px"
        },
        "children": [
+        {
+         "baseStyles": {
+          "marginRight": "auto"
+         },
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "resetOpen.value = true"
+          }
+         },
+         "componentId": "Button-posreset",
+         "componentName": "Button",
+         "componentProps": {
+          "iconLeft": "lucide-rotate-ccw",
+          "label": "Pick zur\u00fccksetzen",
+          "size": "lg",
+          "theme": "red",
+          "variant": "subtle"
+         },
+         "mobileStyles": {
+          "marginRight": "0px",
+          "width": "100%"
+         },
+         "visibilityCondition": "canReset"
+        },
         {
          "componentEvents": {
           "click": {
@@ -441,6 +468,31 @@
       "padding": "12px 12px 40px 12px"
      },
      "originalElement": "div"
+    },
+    {
+     "componentId": "Dialog-posreset",
+     "componentName": "Dialog",
+     "componentProps": {
+      "actions": [
+       {
+        "label": "Zur\u00fccksetzen",
+        "onClick": "() => { resetLine() }",
+        "theme": "red",
+        "variant": "solid"
+       },
+       {
+        "label": "Abbrechen",
+        "onClick": "() => { resetOpen.value = false }",
+        "variant": "subtle"
+       }
+      ],
+      "message": "{{ resetMessage }}",
+      "modelValue": {
+       "$type": "variable",
+       "name": "resetOpen"
+      },
+      "title": "Pick zur\u00fccksetzen?"
+     }
     }
    ],
    "componentId": "root",
@@ -453,7 +505,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 14:41:03.092493",
+ "modified": "2026-11-26 15:13:50.252366",
  "modified_by": "Administrator",
  "name": "position",
  "owner": "Administrator",
@@ -462,7 +514,6 @@
  "published": 0,
  "resources": [
   {
-   "__unsaved": 1,
    "auto": 1,
    "fetch_document_using_filters": 0,
    "limit": 0,

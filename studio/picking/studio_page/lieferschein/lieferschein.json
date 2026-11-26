@@ -104,6 +104,46 @@
      "children": [
       {
        "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "8px"
+       },
+       "children": [
+        {
+         "componentId": "Alert-lsclaim",
+         "componentName": "Alert",
+         "componentProps": {
+          "theme": "amber",
+          "title": "{{ claimHint }}"
+         }
+        },
+        {
+         "baseStyles": {
+          "alignSelf": "flex-start"
+         },
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "takeOverOpen.value = true"
+          }
+         },
+         "componentId": "Button-lstakeover",
+         "componentName": "Button",
+         "componentProps": {
+          "iconLeft": "lucide-user-check",
+          "label": "\u00dcbernehmen",
+          "variant": "subtle"
+         }
+        }
+       ],
+       "componentId": "div-lsclaim",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "claimedByOther"
+      },
+      {
+       "baseStyles": {
         "color": "var(--ink-gray-5)"
        },
        "componentId": "TextBlock-lsmissing",
@@ -283,10 +323,29 @@
       {
        "baseStyles": {
         "display": "flex",
-        "justifyContent": "flex-end",
+        "flexWrap": "wrap",
+        "gap": "8px",
+        "justifyContent": "space-between",
         "paddingTop": "8px"
        },
        "children": [
+        {
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "releaseNote()"
+          }
+         },
+         "componentId": "Button-lsrelease",
+         "componentName": "Button",
+         "componentProps": {
+          "iconLeft": "lucide-log-out",
+          "label": "Freigeben",
+          "size": "lg",
+          "variant": "subtle"
+         }
+        },
         {
          "componentEvents": {
           "click": {
@@ -306,13 +365,14 @@
          },
          "mobileStyles": {
           "width": "100%"
-         }
+         },
+         "visibilityCondition": "canSubmit"
         }
        ],
        "componentId": "div-lsfooter",
        "componentName": "div",
        "originalElement": "div",
-       "visibilityCondition": "canSubmit"
+       "visibilityCondition": "canEdit"
       }
      ],
      "componentId": "div-lsbody",
@@ -345,6 +405,30 @@
       },
       "title": "Lieferung abschlie\u00dfen?"
      }
+    },
+    {
+     "componentId": "Dialog-lstakeover",
+     "componentName": "Dialog",
+     "componentProps": {
+      "actions": [
+       {
+        "label": "\u00dcbernehmen",
+        "onClick": "() => { takeOver() }",
+        "variant": "solid"
+       },
+       {
+        "label": "Abbrechen",
+        "onClick": "() => { takeOverOpen.value = false }",
+        "variant": "subtle"
+       }
+      ],
+      "message": "{{ takeOverMessage }}",
+      "modelValue": {
+       "$type": "variable",
+       "name": "takeOverOpen"
+      },
+      "title": "Lieferschein \u00fcbernehmen?"
+     }
     }
    ],
    "componentId": "root",
@@ -357,7 +441,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 12:53:57.170563",
+ "modified": "2026-11-26 15:13:49.690431",
  "modified_by": "Administrator",
  "name": "lieferschein",
  "owner": "Administrator",

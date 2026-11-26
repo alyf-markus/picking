@@ -18,6 +18,8 @@ class PickingSettings(Document):
 		allow_submit: DF.Check
 		capture_mode: DF.Literal["Scan oder Auswahl", "Nur Scan"]
 		partial_delivery: DF.Literal["Nur voll lieferbare", "Verf\u00fcgbare Menge liefern"]
+		shortfall_role: DF.Link | None
+		shortfall_user: DF.Link | None
 		start_from: DF.Literal["Lieferscheine", "Auftr\u00e4ge"]
 	# end: auto-generated types
 

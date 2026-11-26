@@ -10,7 +10,10 @@
   "partial_delivery",
   "capture_mode",
   "allow_submit",
-  "allow_serial_override"
+  "allow_serial_override",
+  "shortfall_section",
+  "shortfall_user",
+  "shortfall_role"
  ],
  "fields": [
   {
@@ -46,13 +49,31 @@
    "fieldname": "allow_serial_override",
    "fieldtype": "Check",
    "label": "Reservierte Seriennummern \u00fcberschreibbar"
+  },
+  {
+   "fieldname": "shortfall_section",
+   "fieldtype": "Section Break",
+   "label": "Fehlmengen"
+  },
+  {
+   "fieldname": "shortfall_user",
+   "fieldtype": "Link",
+   "label": "Fehlmengen melden an (Person)",
+   "options": "User"
+  },
+  {
+   "description": "Jeder aktive Benutzer mit dieser Rolle bekommt ein ToDo.",
+   "fieldname": "shortfall_role",
+   "fieldtype": "Link",
+   "label": "Fehlmengen melden an (Rolle)",
+   "options": "Role"
   }
  ],
  "grid_page_length": 50,
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-26 12:53:47.057424",
+ "modified": "2026-11-26 15:06:22.926351",
  "modified_by": "Administrator",
  "module": "Picking",
  "name": "Picking Settings",

@@ -53,22 +53,3 @@ export function formatQty(row) {
 export function itemIdentity(row) {
 	return row.ean ? `${row.item_code} · EAN ${row.ean}` : row.item_code
 }
-
-// Removes one item row from a draft Delivery Note (nothing of it could be picked).
-export async function removeNoteRow(noteName, rowName) {
-	const note = await call("frappe.client.get", { doctype: "Delivery Note", name: noteName })
-	note.items = note.items.filter((row) => row.name !== rowName)
-	await call("frappe.client.save", { doc: note })
-}
-
-// Puts newSerialName in place of oldSerialName in a submitted Stock Reservation Entry.
-// ERPNext does not allow editing the serial of an existing row, so the row is replaced.
-export async function replaceReservedSerial(reservation, oldSerialName, newSerialName) {
-	const doc = await call("frappe.client.get", { doctype: "Stock Reservation Entry", name: reservation })
-	doc.sb_entries = doc.sb_entries.map((entry) =>
-		entry.serial_no === oldSerialName
-			? { doctype: "Serial and Batch Entry", serial_no: newSerialName, qty: entry.qty, warehouse: entry.warehouse }
-			: entry,
-	)
-	await call("frappe.client.save", { doc })
-}

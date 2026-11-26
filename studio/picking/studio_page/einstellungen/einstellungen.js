@@ -9,6 +9,8 @@ export default function setup({ router, settings }) {
 	const captureMode = ref("Scan oder Auswahl")
 	const allowSubmit = ref(false)
 	const allowSerialOverride = ref(false)
+	const shortfallUser = ref(null)
+	const shortfallRole = ref(null)
 
 	watch(
 		() => settings.doc,
@@ -19,6 +21,8 @@ export default function setup({ router, settings }) {
 			captureMode.value = doc.capture_mode
 			allowSubmit.value = Boolean(doc.allow_submit)
 			allowSerialOverride.value = Boolean(doc.allow_serial_override)
+			shortfallUser.value = doc.shortfall_user
+			shortfallRole.value = doc.shortfall_role
 		},
 		{ immediate: true },
 	)
@@ -38,6 +42,8 @@ export default function setup({ router, settings }) {
 				capture_mode: captureMode.value,
 				allow_submit: allowSubmit.value ? 1 : 0,
 				allow_serial_override: allowSerialOverride.value ? 1 : 0,
+				shortfall_user: shortfallUser.value || null,
+				shortfall_role: shortfallRole.value || null,
 			})
 			toast.success("Einstellungen gespeichert")
 		} catch (error) {
@@ -57,6 +63,8 @@ export default function setup({ router, settings }) {
 		captureMode,
 		allowSubmit,
 		allowSerialOverride,
+		shortfallUser,
+		shortfallRole,
 		startOptions,
 		partialOptions,
 		captureOptions,

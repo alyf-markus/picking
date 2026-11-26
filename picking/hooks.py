@@ -108,7 +108,7 @@ use_json_request_body = True
 # ------------
 
 # before_install = "picking.install.before_install"
-# after_install = "picking.install.after_install"
+after_install = "picking.install.after_install"
 
 # Uninstallation
 # ------------

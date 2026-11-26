@@ -78,6 +78,15 @@ class TestPickingApi(ERPNextTestSuite):
 		self.assertEqual(row["status"], "ready")
 		self.assertEqual((row["picked_count"], row["line_count"]), (1, 1))
 
+	def test_claimed_note_is_in_progress_with_the_picker(self):
+		item_code = self.make_stock_item("_Test Picking Claimed")
+		self.receive(item_code, 5)
+		note = create_delivery_note(item_code=item_code, qty=2, warehouse=WAREHOUSE, do_not_submit=1)
+		note.db_set("picking_user", "Administrator")
+
+		row = self.worklist_row(note.name)
+		self.assertEqual((row["status"], row["picking_user"]), ("in_progress", "Administrator"))
+
 	def test_order_with_part_of_the_stock_is_partial(self):
 		self.set_picking_settings(start_from="Aufträge")
 		item_code = self.make_stock_item("_Test Picking Partial")

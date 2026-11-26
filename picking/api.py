@@ -1,5 +1,6 @@
 import frappe
 from erpnext.stock.doctype.batch.batch import get_batch_qty
+from frappe.utils import get_fullname
 
 CLOSED_RESERVATION_STATUSES = ["Delivered", "Cancelled", "Closed"]
 
@@ -8,8 +9,8 @@ CLOSED_RESERVATION_STATUSES = ["Delivered", "Cancelled", "Closed"]
 def get_worklist(warehouse: str) -> dict:
 	"""Draft Delivery Notes or open Sales Orders of a warehouse with their picking status.
 
-	Status per row: deliverable, partial (orders only), blocked, in_progress (orders with a
-	draft note) or ready (every line of the note picked). Stock is handed out in date order,
+	Status per row: deliverable, partial (orders only), blocked, in_progress (a note claimed
+	by a picker, or an order with a draft note) or ready (every line of the note picked). Stock is handed out in date order,
 	so an earlier note or order is served before a later one.
 	"""
 	frappe.has_permission("Delivery Note", "read", throw=True)
@@ -80,6 +81,7 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 			"name",
 			"customer_name",
 			"posting_date",
+			"picking_user",
 			"items.item_code",
 			"items.stock_qty",
 			"items.has_item_scanned",
@@ -96,6 +98,7 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 				"name": line.name,
 				"customer_name": line.customer_name,
 				"date": line.posting_date,
+				"picking_user": line.picking_user,
 				"needed": {},
 				"sales_orders": {},
 				"line_count": 0,
@@ -126,6 +129,8 @@ def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
 		status = "deliverable"
 		if all_picked:
 			status = "ready"
+		elif note["picking_user"]:
+			status = "in_progress"
 		elif missing:
 			status = "blocked"
 		rows.append(
@@ -138,9 +143,14 @@ def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
 				"picked_count": note["picked_count"],
 				"missing_count": len(missing),
 				"status": status,
+				**get_picker(note["picking_user"]),
 			}
 		)
 	return rows
+
+
+def get_picker(user: str | None) -> dict:
+	return {"picking_user": user, "picking_user_name": get_fullname(user) if user else None}
 
 
 def take_note(pool: StockPool, note: dict):
@@ -189,6 +199,7 @@ def get_order_rows(warehouse: str, notes: list[dict], pool: StockPool, allow_par
 				"missing_count": len(missing),
 				"status": status,
 				"draft_note": draft["name"] if draft else None,
+				**get_picker(draft["picking_user"] if draft else None),
 				"free_by_item": free_by_item,
 			}
 		)

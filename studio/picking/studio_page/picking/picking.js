@@ -17,35 +17,11 @@ function saveWarehouse(name) {
 	} catch {}
 }
 
-// Builds a draft Delivery Note from the order with ERPNext's mapper. Only lines from the
-// picking warehouse are kept. For a partial delivery, quantities are cut to the free stock.
-async function createNoteFromOrder(order, warehouseName, cutToFreeStock) {
-	const note = await call("erpnext.selling.doctype.sales_order.mapper.make_delivery_note", {
-		source_name: order.name,
-	})
-	const remainingByItem = { ...order.free_by_item }
-	const items = []
-	for (const row of note.items) {
-		if (row.warehouse !== warehouseName) continue
-		if (cutToFreeStock) {
-			const stockQty = Math.min(row.stock_qty, Math.max(remainingByItem[row.item_code] || 0, 0))
-			if (stockQty <= 0) continue
-			remainingByItem[row.item_code] -= stockQty
-			row.stock_qty = stockQty
-			row.qty = stockQty / row.conversion_factor
-		}
-		row.idx = items.length + 1
-		items.push(row)
-	}
-	note.items = items
-	return call("frappe.client.insert", { doc: note })
-}
-
 const STATUS_LABELS = {
 	deliverable: "Lieferbar",
 	partial: "Teilweise lieferbar",
 	blocked: "Nicht lieferbar",
-	in_progress: "In Arbeit",
+	in_progress: "In Bearbeitung",
 	ready: "Versandbereit",
 }
 const STATUS_THEMES = { deliverable: "green", partial: "amber", blocked: "red", in_progress: "blue", ready: "green" }
@@ -103,7 +79,8 @@ export default function setup({ router, warehouses, worklist }) {
 	// Rows that are ready to ship have their own tab and are not counted as pickbar.
 	function isReady(row) {
 		if (row.status === "ready") return false
-		return row.kind === "note" ? row.status === "deliverable" : isSelectable(row)
+		if (row.kind === "note") return row.status === "deliverable" || row.status === "in_progress"
+		return isSelectable(row)
 	}
 
 	const shippingCount = computed(() => rows.value.filter((row) => row.status === "ready").length)
@@ -175,9 +152,12 @@ export default function setup({ router, warehouses, worklist }) {
 		return STATUS_THEMES[row.status]
 	}
 
-	// The date sits in the group heading, so the row only names the customer (and draft note).
+	// The date sits in the group heading, so the row names the customer, the draft note and the picker.
 	function metaLine(row) {
-		return row.draft_note ? `${row.customer_name} · LS ${row.draft_note}` : row.customer_name
+		const parts = [row.customer_name]
+		if (row.draft_note) parts.push(`LS ${row.draft_note}`)
+		if (row.picking_user_name) parts.push(row.picking_user_name)
+		return parts.join(" · ")
 	}
 
 	// Orders without a Delivery Note have nothing picked yet.
@@ -208,8 +188,11 @@ export default function setup({ router, warehouses, worklist }) {
 		}
 		opening.value = row.name
 		try {
-			const note = await createNoteFromOrder(row, warehouse.value, row.status === "partial")
-			openNote(note.name)
+			const name = await call("picking.actions.create_note_from_order", {
+				sales_order: row.name,
+				warehouse: warehouse.value,
+			})
+			openNote(name)
 		} catch (error) {
 			toast.error(error.messages?.join(" ") || error.message)
 		} finally {
