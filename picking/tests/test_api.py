@@ -1,0 +1,125 @@
+import frappe
+from erpnext.selling.doctype.sales_order.mapper import make_delivery_note
+from erpnext.selling.doctype.sales_order.test_sales_order import make_sales_order
+from erpnext.stock.doctype.delivery_note.test_delivery_note import create_delivery_note
+from erpnext.stock.doctype.item.test_item import make_item
+from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
+from erpnext.tests.utils import ERPNextTestSuite
+from frappe.utils import add_days, nowdate
+
+from picking.api import get_line, get_worklist
+
+WAREHOUSE = "_Test Warehouse - _TC"
+
+
+class TestPickingApi(ERPNextTestSuite):
+	def setUp(self):
+		stock_settings = frappe.get_single("Stock Settings")
+		stock_settings.enable_stock_reservation = 1
+		stock_settings.auto_reserve_serial_and_batch = 1
+		stock_settings.save()
+		self.set_picking_settings(start_from="Lieferscheine", partial_delivery="Nur voll lieferbare")
+
+	def set_picking_settings(self, **values):
+		settings = frappe.get_single("Picking Settings")
+		settings.update(values)
+		settings.save()
+
+	def make_stock_item(self, item_code, **properties):
+		return make_item(item_code, {"is_stock_item": 1, "valuation_rate": 10, **properties}).name
+
+	def receive(self, item_code, qty):
+		make_stock_entry(item_code=item_code, qty=qty, to_warehouse=WAREHOUSE, rate=10)
+
+	def reserved_order(self, item_code, qty):
+		order = make_sales_order(item_code=item_code, qty=qty, warehouse=WAREHOUSE)
+		order.create_stock_reservation_entries()
+		return order
+
+	def worklist_row(self, name):
+		return next(row for row in get_worklist(WAREHOUSE)["rows"] if row["name"] == name)
+
+	def test_earlier_draft_gets_the_stock_first(self):
+		item_code = self.make_stock_item("_Test Picking Plain")
+		self.receive(item_code, 5)
+		earlier = create_delivery_note(
+			item_code=item_code, qty=4, warehouse=WAREHOUSE, posting_date=add_days(nowdate(), -1), do_not_submit=1
+		)
+		later = create_delivery_note(item_code=item_code, qty=3, warehouse=WAREHOUSE, do_not_submit=1)
+
+		self.assertEqual(self.worklist_row(earlier.name)["status"], "deliverable")
+		self.assertEqual(self.worklist_row(later.name)["status"], "blocked")
+
+	def test_stock_reserved_for_an_order_is_not_free(self):
+		item_code = self.make_stock_item("_Test Picking Reserved")
+		self.receive(item_code, 5)
+		self.reserved_order(item_code, 4)
+		note = create_delivery_note(item_code=item_code, qty=2, warehouse=WAREHOUSE, do_not_submit=1)
+
+		self.assertEqual(self.worklist_row(note.name)["status"], "blocked")
+
+	def test_note_from_an_order_uses_the_orders_reservation(self):
+		item_code = self.make_stock_item("_Test Picking Own Reservation")
+		self.receive(item_code, 5)
+		order = self.reserved_order(item_code, 4)
+		note = make_delivery_note(order.name)
+		note.insert()
+
+		self.assertEqual(self.worklist_row(note.name)["status"], "deliverable")
+
+	def test_note_with_all_lines_picked_is_ready(self):
+		item_code = self.make_stock_item("_Test Picking Ready")
+		self.receive(item_code, 5)
+		note = create_delivery_note(item_code=item_code, qty=2, warehouse=WAREHOUSE, do_not_submit=1)
+		note.items[0].has_item_scanned = 1
+		note.save()
+
+		row = self.worklist_row(note.name)
+		self.assertEqual(row["status"], "ready")
+		self.assertEqual((row["picked_count"], row["line_count"]), (1, 1))
+
+	def test_order_with_part_of_the_stock_is_partial(self):
+		self.set_picking_settings(start_from="Aufträge")
+		item_code = self.make_stock_item("_Test Picking Partial")
+		self.receive(item_code, 2)
+		order = make_sales_order(item_code=item_code, qty=5, warehouse=WAREHOUSE)
+
+		self.assertEqual(self.worklist_row(order.name)["status"], "partial")
+
+	def test_order_with_a_draft_note_is_in_progress(self):
+		self.set_picking_settings(start_from="Aufträge")
+		item_code = self.make_stock_item("_Test Picking In Progress")
+		self.receive(item_code, 5)
+		order = self.reserved_order(item_code, 2)
+		note = make_delivery_note(order.name)
+		note.insert()
+
+		row = self.worklist_row(order.name)
+		self.assertEqual(row["status"], "in_progress")
+		self.assertEqual(row["draft_note"], note.name)
+
+	def test_line_marks_serial_reserved_for_another_order(self):
+		item_code = self.make_stock_item(
+			"_Test Picking Serial", has_serial_no=1, serial_no_series="_TPS-.#####"
+		)
+		self.receive(item_code, 3)
+		order = self.reserved_order(item_code, 1)
+		note = create_delivery_note(item_code=item_code, qty=1, warehouse=WAREHOUSE, do_not_submit=1)
+
+		line = get_line(note.name, note.items[0].name)
+
+		reserved = [serial for serial in line["serials"] if serial["reserved_for"]]
+		self.assertEqual(len(line["serials"]), 3)
+		self.assertEqual([serial["reserved_for"] for serial in reserved], [order.name])
+
+	def test_line_shows_batch_qty_free_of_other_orders(self):
+		item_code = self.make_stock_item(
+			"_Test Picking Batch", has_batch_no=1, create_new_batch=1, batch_number_series="_TPB-.#####"
+		)
+		self.receive(item_code, 10)
+		self.reserved_order(item_code, 4)
+		note = create_delivery_note(item_code=item_code, qty=1, warehouse=WAREHOUSE, do_not_submit=1)
+
+		line = get_line(note.name, note.items[0].name)
+
+		self.assertEqual([(batch["qty"], batch["free_qty"]) for batch in line["batches"]], [(10, 6)])

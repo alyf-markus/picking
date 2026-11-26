@@ -1,14 +1,6 @@
 import { ref, computed, nextTick, watch } from "vue"
 import { call } from "frappe-ui"
-import {
-	loadNote,
-	loadSettings,
-	splitSerials,
-	itemIdentity,
-	fetchReservedEntries,
-	replaceReservedSerial,
-	removeNoteRow,
-} from "@app/lib/picking.js"
+import { itemIdentity, replaceReservedSerial, removeNoteRow } from "@app/lib/picking.js"
 
 const SCAN_INPUT_ID = "pick-scan"
 
@@ -46,69 +38,11 @@ async function findItemByBarcode(code) {
 	return rows[0]?.name
 }
 
-// Active serial numbers of the item in the warehouse, in the same shape as findSerial.
-async function fetchAvailableSerials(line) {
-	return call("frappe.client.get_list", {
-		doctype: "Serial No",
-		fields: ["name", "serial_no", "item_code", "warehouse", "status"],
-		filters: [
-			["item_code", "=", line.item_code],
-			["warehouse", "=", line.warehouse],
-			["status", "=", "Active"],
-		],
-		order_by: "serial_no asc",
-		limit_page_length: 0,
-	})
-}
-
-// Serial numbers captured on other draft Delivery Note rows, as { serial_no: note name }.
-async function fetchTakenSerials(line) {
-	const rows = await call("frappe.client.get_list", {
-		doctype: "Delivery Note",
-		fields: ["name", "items.serial_no"],
-		filters: [
-			["Delivery Note", "docstatus", "=", 0],
-			["Delivery Note Item", "item_code", "=", line.item_code],
-			["Delivery Note Item", "name", "!=", line.name],
-			["Delivery Note Item", "serial_no", "is", "set"],
-		],
-		limit_page_length: 0,
-	})
-	const noteBySerial = {}
-	for (const row of rows) {
-		for (const serial_no of splitSerials(row.serial_no)) noteBySerial[serial_no] = row.name
-	}
-	return noteBySerial
-}
-
-// Batches with stock in the warehouse, in the same shape as findBatch plus qty.
-// qty is the physical stock: ignore_reserved_stock keeps ERPNext from subtracting
-// reservations, because freeBatchQty subtracts those of other orders itself.
-async function fetchAvailableBatches(line) {
-	const stock = await call("erpnext.stock.doctype.batch.batch.get_batch_qty", {
-		item_code: line.item_code,
-		warehouse: line.warehouse,
-		ignore_reserved_stock: 1,
-	})
-	const inStock = stock.filter((row) => row.qty > 0)
-	if (!inStock.length) return []
-
-	const batches = await call("frappe.client.get_list", {
-		doctype: "Batch",
-		fields: ["name", "batch_id", "item", "disabled"],
-		filters: [["name", "in", inStock.map((row) => row.batch_no)]],
-		limit_page_length: 0,
-	})
-	const batchByName = {}
-	for (const batch of batches) batchByName[batch.name] = batch
-	return inStock.map((row) => ({ ...batchByName[row.batch_no], qty: row.qty }))
-}
-
-export default function setup({ route, router }) {
+// Data source of this page: pickLine (API Resource picking.api.get_line for the row in the route).
+export default function setup({ route, router, pickLine }) {
 	const noteName = route.params.name
 	const rowName = route.params.row
 
-	const settings = ref(null)
 	const line = ref(null)
 	const serials = ref([]) // readable serial numbers captured for this line
 	const batch = ref(null) // { name, batch_id }
@@ -118,7 +52,6 @@ export default function setup({ route, router }) {
 	const availableSerials = ref([])
 	const availableBatches = ref([])
 	const takenSerials = ref({})
-	const reservedEntries = ref([])
 	// Reserved serials of this line's order that a captured serial replaces:
 	// [{ newName, oldName, reservation }]
 	const replacements = ref([])
@@ -126,27 +59,9 @@ export default function setup({ route, router }) {
 	// Picked quantity in the row's UOM, prefilled with the full quantity. Less means a shortfall.
 	const pickQty = ref(0)
 
-	if (noteName && rowName) {
-		Promise.all([loadNote(noteName), loadSettings()]).then(async ([note, loadedSettings]) => {
-			settings.value = loadedSettings
-			line.value = note.items.find((row) => row.name === rowName)
-			pickQty.value = line.value.qty
-			serials.value = splitSerials(line.value.serial_no)
-			batch.value = line.value.batch_no ? { name: line.value.batch_no, batch_id: line.value.batch_id } : null
-			focusScanInput()
-			reservedEntries.value = await fetchReservedEntries(line.value.warehouse, line.value.item_code)
-			if (line.value.has_serial_no) {
-				takenSerials.value = await fetchTakenSerials(line.value)
-				availableSerials.value = await fetchAvailableSerials(line.value)
-				warnAboutForeignReservations()
-			}
-			if (line.value.has_batch_no) availableBatches.value = await fetchAvailableBatches(line.value)
-		})
-	}
-
-	const ownOrder = computed(() => line.value?.against_sales_order || "")
-	const scanOnly = computed(() => settings.value?.capture_mode === "Nur Scan")
-	const allowOverride = computed(() => Boolean(settings.value?.allow_serial_override))
+	const ownOrder = computed(() => line.value?.sales_order || "")
+	const scanOnly = computed(() => line.value?.capture_mode === "Nur Scan")
+	const allowOverride = computed(() => Boolean(line.value?.allow_serial_override))
 	// The number input may hand over a string; clamp to 0 … full quantity.
 	const pickedQty = computed(() => Math.min(Math.max(Number(pickQty.value) || 0, 0), line.value?.qty || 0))
 	const pickedStockQty = computed(() => (line.value ? pickedQty.value * line.value.conversion_factor : 0))
@@ -167,8 +82,14 @@ export default function setup({ route, router }) {
 
 	const reservationBySerial = computed(() => {
 		const bySerial = {}
-		for (const entry of reservedEntries.value) {
-			if (entry.serialName) bySerial[entry.serialName] = entry
+		for (const serial of availableSerials.value) {
+			if (serial.reserved_for) {
+				bySerial[serial.name] = {
+					serialName: serial.name,
+					salesOrder: serial.reserved_for,
+					reservation: serial.reservation,
+				}
+			}
 		}
 		return bySerial
 	})
@@ -181,9 +102,8 @@ export default function setup({ route, router }) {
 
 	// Reserved serials of the own order that are neither captured nor replaced yet.
 	function openOwnReservations() {
-		return reservedEntries.value.filter(
+		return Object.values(reservationBySerial.value).filter(
 			(entry) =>
-				entry.serialName &&
 				entry.salesOrder === ownOrder.value &&
 				!serials.value.includes(serialNumberByName.value[entry.serialName]) &&
 				!replacements.value.some((replacement) => replacement.oldName === entry.serialName),
@@ -198,18 +118,12 @@ export default function setup({ route, router }) {
 	}
 
 	const ownReservedBatchNames = computed(() =>
-		reservedEntries.value
-			.filter((entry) => entry.batchName && entry.salesOrder === ownOrder.value)
-			.map((entry) => entry.batchName),
+		availableBatches.value.filter((found) => found.reserved_for_own).map((found) => found.name),
 	)
 
-	// Batch stock minus what other orders hold of it.
+	// Batch stock minus what other orders hold of it (computed on the server).
 	function freeBatchQty(batchName) {
-		const stock = availableBatches.value.find((found) => found.name === batchName)?.qty || 0
-		const heldByOthers = reservedEntries.value
-			.filter((entry) => entry.batchName === batchName && entry.salesOrder !== ownOrder.value)
-			.reduce((sum, entry) => sum + entry.qty, 0)
-		return stock - heldByOthers
+		return availableBatches.value.find((found) => found.name === batchName)?.free_qty || 0
 	}
 
 	// --- Capture rules --------------------------------------------------------
@@ -483,6 +397,30 @@ export default function setup({ route, router }) {
 		const order = ownOrder.value ? ` · ${ownOrder.value}` : ""
 		return `${noteName}${order} · ${line.value.warehouse}`
 	})
+
+	// Runs last: it uses the helpers above, and the data source is already loaded at setup.
+	watch(
+		() => pickLine.data,
+		(data) => {
+			if (!data) return
+			line.value = data
+			pickQty.value = data.qty
+			serials.value = data.serial_nos
+			batch.value = data.batch_no ? { name: data.batch_no, batch_id: data.batch_id } : null
+			availableSerials.value = data.serials.map((serial) => ({
+				...serial,
+				item_code: data.item_code,
+				warehouse: data.warehouse,
+			}))
+			takenSerials.value = Object.fromEntries(
+				data.serials.filter((serial) => serial.taken_on).map((serial) => [serial.serial_no, serial.taken_on]),
+			)
+			availableBatches.value = data.batches.map((found) => ({ ...found, item: data.item_code, disabled: 0 }))
+			focusScanInput()
+			warnAboutForeignReservations()
+		},
+		{ immediate: true },
+	)
 
 	return {
 		scanInputId: SCAN_INPUT_ID,

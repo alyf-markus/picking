@@ -468,7 +468,7 @@
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 12:53:57.170563",
+ "modified": "2026-11-26 14:41:02.816811",
  "modified_by": "Administrator",
  "name": "picking",
  "owner": "Administrator",
@@ -477,6 +477,7 @@
  "published": 0,
  "resources": [
   {
+   "__unsaved": 1,
    "auto": 1,
    "document_type": "Warehouse",
    "fetch_document_using_filters": 0,
@@ -488,6 +489,17 @@
    "resource_type": "Document List",
    "sort_field": "name",
    "sort_order": "ASC"
+  },
+  {
+   "__unsaved": 1,
+   "auto": 0,
+   "fetch_document_using_filters": 0,
+   "limit": 0,
+   "method": "GET",
+   "params": "{\"warehouse\": \"{{ warehouse }}\"}",
+   "resource_name": "worklist",
+   "resource_type": "API Resource",
+   "url": "picking.api.get_worklist"
   }
  ],
  "route": "/picking",

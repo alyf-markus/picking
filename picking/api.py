@@ -1,0 +1,375 @@
+import frappe
+from erpnext.stock.doctype.batch.batch import get_batch_qty
+
+CLOSED_RESERVATION_STATUSES = ["Delivered", "Cancelled", "Closed"]
+
+
+@frappe.whitelist()
+def get_worklist(warehouse: str) -> dict:
+	"""Draft Delivery Notes or open Sales Orders of a warehouse with their picking status.
+
+	Status per row: deliverable, partial (orders only), blocked, in_progress (orders with a
+	draft note) or ready (every line of the note picked). Stock is handed out in date order,
+	so an earlier note or order is served before a later one.
+	"""
+	frappe.has_permission("Delivery Note", "read", throw=True)
+	settings = frappe.get_single("Picking Settings")
+	order_mode = settings.start_from == "Aufträge"
+	allow_partial = settings.partial_delivery == "Verfügbare Menge liefern"
+
+	pool = StockPool(warehouse)
+	notes = get_draft_notes(warehouse)
+	if order_mode:
+		rows = get_order_rows(warehouse, notes, pool, allow_partial)
+	else:
+		rows = get_note_rows(notes, pool)
+	return {"order_mode": order_mode, "allow_partial": allow_partial, "rows": rows}
+
+
+class StockPool:
+	"""Stock of one warehouse that is still free to pick.
+
+	`free` is stock that no order holds. Stock reserved for a Sales Order only counts for
+	that order. `take` hands out the order's own reservation first, then free stock.
+	"""
+
+	def __init__(self, warehouse: str):
+		bins = frappe.get_all(
+			"Bin",
+			filters={"warehouse": warehouse},
+			fields=["item_code", "actual_qty", "reserved_stock"],
+		)
+		self.free = {bin.item_code: bin.actual_qty - bin.reserved_stock for bin in bins}
+
+		reservations = frappe.get_all(
+			"Stock Reservation Entry",
+			filters=[
+				["warehouse", "=", warehouse],
+				["voucher_type", "=", "Sales Order"],
+				["docstatus", "=", 1],
+				["status", "not in", CLOSED_RESERVATION_STATUSES],
+			],
+			fields=["voucher_no", "item_code", "reserved_qty", "delivered_qty"],
+		)
+		self.reserved = {}
+		for reservation in reservations:
+			key = (reservation.voucher_no, reservation.item_code)
+			self.reserved[key] = self.reserved.get(key, 0) + reservation.reserved_qty - reservation.delivered_qty
+
+	def available(self, item_code: str, sales_orders: set) -> float:
+		own = sum(self.reserved.get((sales_order, item_code), 0) for sales_order in sales_orders)
+		return self.free.get(item_code, 0) + own
+
+	def take(self, item_code: str, qty: float, sales_orders: set):
+		for sales_order in sales_orders:
+			own = min(qty, self.reserved.get((sales_order, item_code), 0))
+			self.reserved[(sales_order, item_code)] = self.reserved.get((sales_order, item_code), 0) - own
+			qty -= own
+		self.free[item_code] = self.free.get(item_code, 0) - qty
+
+
+def get_draft_notes(warehouse: str) -> list[dict]:
+	"""Draft Delivery Notes with lines from the warehouse, oldest first, with their needs per item."""
+	lines = frappe.get_all(
+		"Delivery Note",
+		filters=[
+			["Delivery Note", "docstatus", "=", 0],
+			["Delivery Note Item", "warehouse", "=", warehouse],
+		],
+		fields=[
+			"name",
+			"customer_name",
+			"posting_date",
+			"items.item_code",
+			"items.stock_qty",
+			"items.has_item_scanned",
+			"items.against_sales_order",
+		],
+		order_by="posting_date asc, name asc",
+	)
+
+	notes = {}
+	for line in lines:
+		note = notes.setdefault(
+			line.name,
+			{
+				"name": line.name,
+				"customer_name": line.customer_name,
+				"date": line.posting_date,
+				"needed": {},
+				"sales_orders": {},
+				"line_count": 0,
+				"picked_count": 0,
+			},
+		)
+		note["line_count"] += 1
+		note["picked_count"] += line.has_item_scanned
+		note["needed"][line.item_code] = note["needed"].get(line.item_code, 0) + line.stock_qty
+		orders = note["sales_orders"].setdefault(line.item_code, set())
+		if line.against_sales_order:
+			orders.add(line.against_sales_order)
+	return list(notes.values())
+
+
+def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
+	rows = []
+	for note in notes:
+		missing = [
+			item_code
+			for item_code, qty in note["needed"].items()
+			if qty > pool.available(item_code, note["sales_orders"][item_code])
+		]
+		all_picked = note["picked_count"] == note["line_count"]
+		if all_picked or not missing:
+			take_note(pool, note)
+
+		status = "deliverable"
+		if all_picked:
+			status = "ready"
+		elif missing:
+			status = "blocked"
+		rows.append(
+			{
+				"kind": "note",
+				"name": note["name"],
+				"customer_name": note["customer_name"],
+				"date": note["date"],
+				"line_count": note["line_count"],
+				"picked_count": note["picked_count"],
+				"missing_count": len(missing),
+				"status": status,
+			}
+		)
+	return rows
+
+
+def take_note(pool: StockPool, note: dict):
+	for item_code, qty in note["needed"].items():
+		pool.take(item_code, qty, note["sales_orders"][item_code])
+
+
+def get_order_rows(warehouse: str, notes: list[dict], pool: StockPool, allow_partial: bool) -> list[dict]:
+	# Draft notes are work in progress: their stock is spoken for before any open order.
+	draft_by_order = {}
+	for note in notes:
+		take_note(pool, note)
+		for sales_orders in note["sales_orders"].values():
+			for sales_order in sales_orders:
+				draft_by_order.setdefault(sales_order, note)
+
+	rows = []
+	for order in get_open_orders(warehouse):
+		draft = draft_by_order.get(order["name"])
+		own_orders = {order["name"]}
+		free_by_item = {item_code: pool.available(item_code, own_orders) for item_code in order["needed"]}
+		missing = [item_code for item_code, qty in order["needed"].items() if qty > free_by_item[item_code]]
+		any_available = any(qty > 0 for qty in free_by_item.values())
+
+		if draft:
+			status = "ready" if draft["picked_count"] == draft["line_count"] else "in_progress"
+		elif missing and any_available:
+			status = "partial"
+		elif missing:
+			status = "blocked"
+		else:
+			status = "deliverable"
+
+		if not draft and (status == "deliverable" or (status == "partial" and allow_partial)):
+			for item_code, qty in order["needed"].items():
+				pool.take(item_code, min(qty, max(free_by_item[item_code], 0)), own_orders)
+
+		rows.append(
+			{
+				"kind": "order",
+				"name": order["name"],
+				"customer_name": order["customer_name"],
+				"date": order["date"],
+				"line_count": draft["line_count"] if draft else order["line_count"],
+				"picked_count": draft["picked_count"] if draft else 0,
+				"missing_count": len(missing),
+				"status": status,
+				"draft_note": draft["name"] if draft else None,
+				"free_by_item": free_by_item,
+			}
+		)
+	return rows
+
+
+def get_open_orders(warehouse: str) -> list[dict]:
+	"""Submitted Sales Orders with undelivered lines from the warehouse, by delivery date."""
+	lines = frappe.get_all(
+		"Sales Order",
+		filters=[
+			["Sales Order", "docstatus", "=", 1],
+			["Sales Order", "status", "not in", ["Closed", "On Hold", "Completed"]],
+			["Sales Order", "per_delivered", "<", 100],
+			["Sales Order Item", "warehouse", "=", warehouse],
+		],
+		fields=[
+			"name",
+			"customer_name",
+			"delivery_date",
+			"items.item_code",
+			"items.stock_qty",
+			"items.delivered_qty",
+			"items.conversion_factor",
+		],
+		order_by="delivery_date asc, name asc",
+	)
+
+	orders = {}
+	for line in lines:
+		pending_qty = line.stock_qty - line.delivered_qty * line.conversion_factor
+		if pending_qty <= 0:
+			continue
+		order = orders.setdefault(
+			line.name,
+			{
+				"name": line.name,
+				"customer_name": line.customer_name,
+				"date": line.delivery_date,
+				"needed": {},
+				"line_count": 0,
+			},
+		)
+		order["line_count"] += 1
+		order["needed"][line.item_code] = order["needed"].get(line.item_code, 0) + pending_qty
+	return list(orders.values())
+
+
+@frappe.whitelist()
+def get_line(delivery_note: str, row: str) -> dict:
+	"""One Delivery Note line with what the picker needs: item data, settings and the
+	serial numbers or batches in the warehouse with their reservations."""
+	note = frappe.get_doc("Delivery Note", delivery_note)
+	note.check_permission("read")
+	line = next(item for item in note.items if item.name == row)
+	item = frappe.db.get_value(
+		"Item", line.item_code, ["item_name", "has_serial_no", "has_batch_no", "image"], as_dict=True
+	)
+	settings = frappe.get_single("Picking Settings")
+	reservations = get_reserved_entries(line.warehouse, line.item_code)
+
+	return {
+		"name": line.name,
+		"delivery_note": note.name,
+		"item_code": line.item_code,
+		"item_name": item.item_name,
+		"image": item.image,
+		"ean": frappe.db.get_value("Item Barcode", {"parent": line.item_code}, "barcode", order_by="idx"),
+		"has_serial_no": item.has_serial_no,
+		"has_batch_no": item.has_batch_no,
+		"qty": line.qty,
+		"uom": line.uom,
+		"stock_qty": line.stock_qty,
+		"conversion_factor": line.conversion_factor,
+		"warehouse": line.warehouse,
+		"sales_order": line.against_sales_order,
+		"serial_nos": split_serials(line.serial_no),
+		"batch_no": line.batch_no,
+		"batch_id": frappe.db.get_value("Batch", line.batch_no, "batch_id") if line.batch_no else None,
+		"has_item_scanned": line.has_item_scanned,
+		"capture_mode": settings.capture_mode,
+		"allow_serial_override": settings.allow_serial_override,
+		"serials": get_serials(line, reservations) if item.has_serial_no else [],
+		"batches": get_batches(line, reservations) if item.has_batch_no else [],
+	}
+
+
+def split_serials(text: str | None) -> list[str]:
+	return [serial.strip() for serial in (text or "").split("\n") if serial.strip()]
+
+
+def get_reserved_entries(warehouse: str, item_code: str) -> list[dict]:
+	"""Serial numbers and batches that open reservations hold for an item in a warehouse."""
+	entries = frappe.get_all(
+		"Stock Reservation Entry",
+		filters=[
+			["warehouse", "=", warehouse],
+			["item_code", "=", item_code],
+			["voucher_type", "=", "Sales Order"],
+			["docstatus", "=", 1],
+			["status", "not in", CLOSED_RESERVATION_STATUSES],
+		],
+		fields=[
+			"name",
+			"voucher_no",
+			"sb_entries.serial_no",
+			"sb_entries.batch_no",
+			"sb_entries.qty",
+			"sb_entries.delivered_qty",
+		],
+	)
+	return [entry for entry in entries if entry.qty and entry.qty > entry.delivered_qty]
+
+
+def get_serials(line, reservations: list[dict]) -> list[dict]:
+	"""Active serial numbers of the item in the warehouse.
+
+	`reserved_for` names the Sales Order that holds the serial, `taken_on` another draft
+	Delivery Note that already lists it.
+	"""
+	reservation_by_serial = {entry.serial_no: entry for entry in reservations if entry.serial_no}
+	taken_on = get_serials_on_other_drafts(line)
+	serials = frappe.get_all(
+		"Serial No",
+		filters={"item_code": line.item_code, "warehouse": line.warehouse, "status": "Active"},
+		fields=["name", "serial_no"],
+		order_by="serial_no asc",
+	)
+	result = []
+	for serial in serials:
+		reservation = reservation_by_serial.get(serial.name)
+		result.append(
+			{
+				"name": serial.name,
+				"serial_no": serial.serial_no,
+				"reserved_for": reservation.voucher_no if reservation else None,
+				"reservation": reservation.name if reservation else None,
+				"taken_on": taken_on.get(serial.serial_no),
+			}
+		)
+	return result
+
+
+def get_serials_on_other_drafts(line) -> dict:
+	"""Serial numbers on other draft Delivery Note lines of the item, as {serial_no: note}."""
+	rows = frappe.get_all(
+		"Delivery Note",
+		filters=[
+			["Delivery Note", "docstatus", "=", 0],
+			["Delivery Note Item", "item_code", "=", line.item_code],
+			["Delivery Note Item", "name", "!=", line.name],
+			["Delivery Note Item", "serial_no", "is", "set"],
+		],
+		fields=["name", "items.serial_no"],
+	)
+	return {serial_no: row.name for row in rows for serial_no in split_serials(row.serial_no)}
+
+
+def get_batches(line, reservations: list[dict]) -> list[dict]:
+	"""Batches with stock in the warehouse. `free_qty` leaves out what other orders hold."""
+	stock = get_batch_qty(item_code=line.item_code, warehouse=line.warehouse, ignore_reserved_stock=True)
+	result = []
+	for batch in stock:
+		if batch.qty <= 0:
+			continue
+		held_by_others = sum(
+			entry.qty - entry.delivered_qty
+			for entry in reservations
+			if entry.batch_no == batch.batch_no and entry.voucher_no != line.against_sales_order
+		)
+		reserved_for_own = any(
+			entry.batch_no == batch.batch_no and entry.voucher_no == line.against_sales_order
+			for entry in reservations
+		)
+		result.append(
+			{
+				"name": batch.batch_no,
+				"batch_id": frappe.db.get_value("Batch", batch.batch_no, "batch_id"),
+				"qty": batch.qty,
+				"free_qty": batch.qty - held_by_others,
+				"reserved_for_own": reserved_for_own,
+			}
+		)
+	return result
