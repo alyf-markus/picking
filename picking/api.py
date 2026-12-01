@@ -204,6 +204,7 @@ def get_order_rows(warehouse: str, notes: list[dict], pool: StockPool, allow_par
 				"customer_name": order["customer_name"],
 				"date": order["date"],
 				"line_count": draft["line_count"] if draft else order["line_count"],
+				"pickable_count": draft["line_count"] if draft else count_pickable_lines(order, free_by_item),
 				"picked_count": draft["picked_count"] if draft else 0,
 				"missing_count": len(missing),
 				"status": status,
@@ -214,6 +215,19 @@ def get_order_rows(warehouse: str, notes: list[dict], pool: StockPool, allow_par
 			}
 		)
 	return rows
+
+
+def count_pickable_lines(order: dict, free_by_item: dict) -> int:
+	"""Lines that get stock when a note is made from the order, handed out in line order
+	like `create_note_from_order` does."""
+	remaining = dict(free_by_item)
+	count = 0
+	for item_code, pending_qty in order["lines"]:
+		stock_qty = min(pending_qty, max(remaining[item_code], 0))
+		if stock_qty > 0:
+			remaining[item_code] -= stock_qty
+			count += 1
+	return count
 
 
 def get_open_orders(warehouse: str) -> list[dict]:
@@ -235,7 +249,7 @@ def get_open_orders(warehouse: str) -> list[dict]:
 			"items.delivered_qty",
 			"items.conversion_factor",
 		],
-		order_by="delivery_date asc, name asc",
+		order_by="delivery_date asc, name asc, `tabSales Order Item`.idx asc",
 	)
 
 	orders = {}
@@ -250,10 +264,12 @@ def get_open_orders(warehouse: str) -> list[dict]:
 				"customer_name": line.customer_name,
 				"date": line.delivery_date,
 				"needed": {},
+				"lines": [],
 				"line_count": 0,
 			},
 		)
 		order["line_count"] += 1
+		order["lines"].append((line.item_code, pending_qty))
 		order["needed"][line.item_code] = order["needed"].get(line.item_code, 0) + pending_qty
 	return list(orders.values())
 

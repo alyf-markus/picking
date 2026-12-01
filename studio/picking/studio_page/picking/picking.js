@@ -183,18 +183,22 @@ export default function setup({ router, warehouses, worklist }) {
 		return parts.join(" · ")
 	}
 
-	// Orders without a Delivery Note have nothing picked yet.
+	// Orders count only the lines that get stock (the lines of their draft note, if any).
+	// An order without such lines shows "–".
+	function linesToPick(row) {
+		return row.kind === "order" ? row.pickable_count : row.line_count
+	}
+
 	function hasPickProgress(row) {
-		return row.kind === "note" || Boolean(row.draft_note)
+		return linesToPick(row) > 0
 	}
 
 	function countLabel(row) {
-		return hasPickProgress(row) ? `${row.picked_count}/${row.line_count}` : "–"
+		return hasPickProgress(row) ? `${row.picked_count}/${linesToPick(row)}` : "–"
 	}
 
-
 	function pickedPercent(row) {
-		return Math.round((row.picked_count / row.line_count) * 100)
+		return Math.round((row.picked_count / linesToPick(row)) * 100)
 	}
 
 	function openNote(name) {

@@ -95,6 +95,21 @@ class TestPickingApi(ERPNextTestSuite):
 
 		self.assertEqual(self.worklist_row(order.name)["status"], "partial")
 
+	def test_order_counts_only_lines_with_free_stock_as_pickable(self):
+		self.set_picking_settings(start_from="Aufträge")
+		in_stock = self.make_stock_item("_Test Picking Count In Stock")
+		out_of_stock = self.make_stock_item("_Test Picking Count Out Of Stock")
+		self.receive(in_stock, 2)
+		order = make_sales_order(
+			item_list=[
+				{"item_code": in_stock, "qty": 5, "rate": 100, "warehouse": WAREHOUSE},
+				{"item_code": out_of_stock, "qty": 1, "rate": 100, "warehouse": WAREHOUSE},
+			],
+		)
+
+		row = self.worklist_row(order.name)
+		self.assertEqual((row["pickable_count"], row["line_count"]), (1, 2))
+
 	def test_order_with_a_draft_note_is_in_progress(self):
 		self.set_picking_settings(start_from="Aufträge")
 		item_code = self.make_stock_item("_Test Picking In Progress")
