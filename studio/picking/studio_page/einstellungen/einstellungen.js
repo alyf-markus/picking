@@ -1,5 +1,6 @@
 import { ref, computed, watch } from "vue"
 import { toast } from "frappe-ui"
+import { returnTo } from "@app/lib/picking.js"
 
 // Data source of this page: settings (the Picking Settings document).
 // The form edits local refs because v-model bindings point to script state, not to data sources.
@@ -55,7 +56,7 @@ export default function setup({ router, settings }) {
 	}
 
 	function backToList() {
-		router.push({ name: "Picking" })
+		returnTo(router, { name: "Picking" })
 	}
 
 	return {

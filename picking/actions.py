@@ -15,6 +15,7 @@ from picking.api import (
 	get_serials_on_other_drafts,
 	get_shortfall_reasons,
 )
+from picking.install import PICKER_ROLE
 
 # Write actions of the picking app. The picker needs read access to the Delivery Note;
 # the changes themselves run with elevated rights, because pickers get no direct write
@@ -172,7 +173,11 @@ def create_note_from_order(sales_order: str, warehouse: str) -> str:
 	"""Draft Delivery Note for the order's lines from the warehouse, claimed by the
 	current user. A partial delivery is cut to the free stock. Returns the note's name;
 	an existing draft for the order is returned instead of a new one."""
+	check_can_pick()
 	frappe.has_permission("Sales Order", "read", sales_order, throw=True)
+	frappe.has_permission("Warehouse", "read", warehouse, throw=True)
+	# Two pickers starting the same order: the second waits here and then gets the first one's note.
+	frappe.db.get_value("Sales Order", sales_order, "name", for_update=True)
 	allow_partial = frappe.db.get_single_value("Picking Settings", "partial_delivery") == "Verfügbare Menge liefern"
 	rows = get_order_rows(warehouse, get_draft_notes(warehouse), StockPool(warehouse), allow_partial)
 	order = next((row for row in rows if row["name"] == sales_order), None)
@@ -211,9 +216,16 @@ def lock_note(name: str):
 	"""The draft Delivery Note, locked until the end of the request."""
 	note = frappe.get_doc("Delivery Note", name, for_update=True)
 	note.check_permission("read")
+	check_can_pick()
 	if note.docstatus != 0:
 		frappe.throw(_("Lieferschein {0} ist kein Entwurf mehr.").format(name))
 	return note
+
+
+def check_can_pick():
+	"""Picking writes with elevated rights, so it needs the picker role or write access to Delivery Notes."""
+	if PICKER_ROLE not in frappe.get_roles() and not frappe.has_permission("Delivery Note", "write"):
+		frappe.throw(_("Zum Picken fehlt die Rolle {0}.").format(PICKER_ROLE), frappe.PermissionError)
 
 
 def lock_claimed_note(name: str):

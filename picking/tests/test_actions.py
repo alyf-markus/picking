@@ -24,6 +24,8 @@ WAREHOUSE = "_Test Warehouse - _TC"
 PICKER = "picker1@example.com"
 OTHER_PICKER = "picker2@example.com"
 NO_ROLE_USER = "norole@example.com"
+READ_ONLY_USER = "readonly@example.com"  # reads Delivery Notes, may not write them
+OTHER_WAREHOUSE_PICKER = "picker3@example.com"  # restricted to another warehouse
 
 
 class TestPickingActions(ERPNextTestSuite):
@@ -45,6 +47,17 @@ class TestPickingActions(ERPNextTestSuite):
 		for user in (PICKER, OTHER_PICKER):
 			make_user(user, "Kommissionierer")
 		make_user(NO_ROLE_USER)
+		make_user(READ_ONLY_USER, "Accounts User")
+		make_user(OTHER_WAREHOUSE_PICKER, "Kommissionierer")
+		if not frappe.db.exists("User Permission", {"user": OTHER_WAREHOUSE_PICKER, "allow": "Warehouse"}):
+			frappe.get_doc(
+				{
+					"doctype": "User Permission",
+					"user": OTHER_WAREHOUSE_PICKER,
+					"allow": "Warehouse",
+					"for_value": "Stores - _TC",
+				}
+			).insert()
 
 	def set_picking_settings(self, **values):
 		settings = frappe.get_single("Picking Settings")
@@ -341,6 +354,19 @@ class TestPickingActions(ERPNextTestSuite):
 		note = frappe.get_doc("Delivery Note", name)
 		self.assertEqual((note.items[0].qty, note.picking_user), (2, PICKER))
 
+	def test_second_note_from_the_same_order_returns_the_first(self):
+		self.set_picking_settings(start_from="Aufträge")
+		item_code = self.make_stock_item("_Test Picking Order Twice")
+		self.receive(item_code, 5)
+		order = make_sales_order(item_code=item_code, qty=2, warehouse=WAREHOUSE)
+
+		with self.set_user(PICKER):
+			first = create_note_from_order(order.name, WAREHOUSE)
+		with self.set_user(OTHER_PICKER):
+			second = create_note_from_order(order.name, WAREHOUSE)
+
+		self.assertEqual(first, second)
+
 	def test_submit_needs_setting_and_clears_the_claim(self):
 		item_code = self.make_stock_item("_Test Picking Submit")
 		self.receive(item_code, 5)
@@ -383,6 +409,26 @@ class TestPickingActions(ERPNextTestSuite):
 		with self.set_user(NO_ROLE_USER):
 			self.assertRaises(frappe.PermissionError, get_worklist, WAREHOUSE)
 			self.assertRaises(frappe.PermissionError, claim_note, note.name)
+
+	def test_user_who_only_reads_notes_cannot_pick(self):
+		item_code = self.make_stock_item("_Test Picking Read Only")
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 1)
+		order = make_sales_order(item_code=item_code, qty=1, warehouse=WAREHOUSE)
+
+		with self.set_user(READ_ONLY_USER):
+			self.assertRaises(frappe.PermissionError, claim_note, note.name)
+			self.assertRaises(frappe.PermissionError, confirm_line, note.name, note.items[0].name, qty=1)
+			self.assertRaises(frappe.PermissionError, create_note_from_order, order.name, WAREHOUSE)
+
+	def test_picker_cannot_use_a_warehouse_outside_their_permissions(self):
+		item_code = self.make_stock_item("_Test Picking Other Warehouse")
+		self.receive(item_code, 5)
+		order = make_sales_order(item_code=item_code, qty=1, warehouse=WAREHOUSE)
+
+		with self.set_user(OTHER_WAREHOUSE_PICKER):
+			self.assertRaises(frappe.PermissionError, get_worklist, WAREHOUSE)
+			self.assertRaises(frappe.PermissionError, create_note_from_order, order.name, WAREHOUSE)
 
 
 def make_user(email, role=None):

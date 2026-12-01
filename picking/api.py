@@ -14,6 +14,7 @@ def get_worklist(warehouse: str) -> dict:
 	so an earlier note or order is served before a later one.
 	"""
 	frappe.has_permission("Delivery Note", "read", throw=True)
+	frappe.has_permission("Warehouse", "read", warehouse, throw=True)
 	settings = frappe.get_single("Picking Settings")
 	order_mode = settings.start_from == "Aufträge"
 	allow_partial = settings.partial_delivery == "Verfügbare Menge liefern"
@@ -75,6 +76,7 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 		"Delivery Note",
 		filters=[
 			["Delivery Note", "docstatus", "=", 0],
+			["Delivery Note", "is_return", "=", 0],
 			["Delivery Note Item", "warehouse", "=", warehouse],
 		],
 		fields=[

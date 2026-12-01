@@ -13,3 +13,11 @@ export function formatQty(row) {
 export function itemIdentity(row) {
 	return row.ean ? `${row.item_code} · EAN ${row.ean}` : row.item_code
 }
+
+// Return to a page without growing the history: go back when it is the previous entry,
+// else replace the current one. The back button then never leads to a page that is done.
+export function returnTo(router, location) {
+	const target = router.resolve(location).fullPath
+	if (window.history.state?.back === target) router.back()
+	else router.replace(location)
+}

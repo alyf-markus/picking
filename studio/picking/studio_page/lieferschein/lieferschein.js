@@ -1,6 +1,6 @@
 import { ref, computed, onMounted } from "vue"
 import { call, toast } from "frappe-ui"
-import { splitSerials, formatQty, itemIdentity } from "@app/lib/picking.js"
+import { splitSerials, formatQty, itemIdentity, returnTo } from "@app/lib/picking.js"
 
 function errorText(error) {
 	return error.messages?.join(" ") || error.message
@@ -130,7 +130,7 @@ export default function setup({ route, router, note }) {
 	}
 
 	function backToList() {
-		router.push({ name: "Picking" })
+		returnTo(router, { name: "Picking" })
 	}
 
 	return {

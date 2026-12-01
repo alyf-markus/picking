@@ -58,6 +58,14 @@ class TestPickingApi(ERPNextTestSuite):
 
 		self.assertEqual(self.worklist_row(note.name)["status"], "blocked")
 
+	def test_return_note_is_not_in_the_worklist(self):
+		item_code = self.make_stock_item("_Test Picking Return")
+		self.receive(item_code, 5)
+		note = create_delivery_note(item_code=item_code, qty=-1, warehouse=WAREHOUSE, is_return=1, do_not_submit=1)
+
+		names = [row["name"] for row in get_worklist(WAREHOUSE)["rows"]]
+		self.assertNotIn(note.name, names)
+
 	def test_note_from_an_order_uses_the_orders_reservation(self):
 		item_code = self.make_stock_item("_Test Picking Own Reservation")
 		self.receive(item_code, 5)

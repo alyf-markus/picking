@@ -1,6 +1,6 @@
 import { ref, computed, nextTick, watch } from "vue"
 import { call } from "frappe-ui"
-import { itemIdentity } from "@app/lib/picking.js"
+import { itemIdentity, returnTo } from "@app/lib/picking.js"
 
 const SCAN_INPUT_ID = "pick-scan"
 
@@ -25,6 +25,7 @@ export default function setup({ route, router, pickLine }) {
 	const scanCode = ref("")
 	const message = ref({ text: "", theme: "gray" })
 	const saving = ref(false)
+	const scanning = ref(false) // a code is being checked on the server
 	const selectedChoice = ref(null)
 	const resetOpen = ref(false)
 	const shortfallReason = ref("")
@@ -83,6 +84,12 @@ export default function setup({ route, router, pickLine }) {
 	// A scanned or chosen code: the server resolves it (serial number, batch, item code or EAN)
 	// and checks it against the line and what is captured so far.
 	async function captureCode(code) {
+		// Scanners can read a code twice: ignore scans while one is checked or the line is saved.
+		if (scanning.value || saving.value) {
+			showMessage("Bitte warten, der letzte Scan wird noch geprüft.", "amber")
+			return
+		}
+		scanning.value = true
 		try {
 			const result = await call("picking.actions.scan", {
 				delivery_note: noteName,
@@ -93,12 +100,17 @@ export default function setup({ route, router, pickLine }) {
 			})
 			showMessage(result.message, result.theme)
 			if (!result.accepted) return
-			if (result.kind === "serial") serials.value = [...serials.value, result.serial_no]
+			if (result.kind === "serial" && !serials.value.includes(result.serial_no)) {
+				serials.value = [...serials.value, result.serial_no]
+			}
 			if (result.kind === "batch") batch.value = { name: result.batch_no, batch_id: result.batch_id }
-			if (canConfirm.value) await confirmPicked()
 		} catch (error) {
 			showMessage(errorText(error), "red")
+			return
+		} finally {
+			scanning.value = false
 		}
+		if (canConfirm.value) await confirmPicked()
 	}
 
 	async function handleScan() {
@@ -155,7 +167,7 @@ export default function setup({ route, router, pickLine }) {
 	}
 
 	async function confirmPicked() {
-		if (!canConfirm.value) return
+		if (!canConfirm.value || saving.value) return
 		saving.value = true
 		try {
 			if (pickedQty.value === 0) {
@@ -197,7 +209,7 @@ export default function setup({ route, router, pickLine }) {
 	}
 
 	function backToNote() {
-		router.push({ name: "Lieferschein", params: { name: noteName } })
+		returnTo(router, { name: "Lieferschein", params: { name: noteName } })
 	}
 
 	const scanPlaceholder = computed(() => {
