@@ -2,18 +2,19 @@ import { ref, computed, watch } from "vue"
 import { call, toast } from "frappe-ui"
 
 const WAREHOUSE_KEY = "picking.warehouse"
+const COMPANY_KEY = "picking.company"
 
-function readSavedWarehouse() {
+function readSaved(key) {
 	try {
-		return localStorage.getItem(WAREHOUSE_KEY) || ""
+		return localStorage.getItem(key) || ""
 	} catch {
 		return ""
 	}
 }
 
-function saveWarehouse(name) {
+function save(key, value) {
 	try {
-		localStorage.setItem(WAREHOUSE_KEY, name)
+		localStorage.setItem(key, value)
 	} catch {}
 }
 
@@ -27,23 +28,40 @@ const STATUS_LABELS = {
 const STATUS_THEMES = { deliverable: "green", partial: "amber", blocked: "red", in_progress: "blue", ready: "green" }
 
 // Data sources of this page:
-// - warehouses: Document List of non-group, enabled warehouses
+// - warehouses: Document List of non-group, enabled warehouses with their company
 // - worklist: API Resource picking.api.get_worklist, loaded for the chosen warehouse
 export default function setup({ router, warehouses, worklist }) {
-	const warehouse = ref(readSavedWarehouse())
+	const company = ref(readSaved(COMPANY_KEY))
+	const warehouse = ref(readSaved(WAREHOUSE_KEY))
 	const filter = ref("all")
 	const opening = ref("")
 
-	// Preselect the first warehouse when none was remembered.
+	// Companies come from the warehouses, so only companies with a warehouse are offered.
+	// The company field is only shown when there is more than one.
+	const companyOptions = computed(() => [...new Set((warehouses.data || []).map((row) => row.company))].sort())
+	const warehouseOptions = computed(() =>
+		(warehouses.data || []).filter((row) => row.company === company.value).map((row) => row.name),
+	)
+
+	// Keep company and warehouse valid. Without a valid company, take the company of the
+	// remembered warehouse, else the first one. Without a valid warehouse, take the first
+	// warehouse of the company.
 	watch(
-		() => warehouses.data,
-		(data) => {
-			if (!warehouse.value && data?.length) warehouse.value = data[0].name
+		[companyOptions, warehouseOptions],
+		([companies, warehouseNames]) => {
+			if (!companies.length) return
+			if (!companies.includes(company.value)) {
+				const savedWarehouse = warehouses.data.find((row) => row.name === warehouse.value)
+				company.value = savedWarehouse?.company || companies[0]
+				return
+			}
+			if (!warehouseNames.includes(warehouse.value)) warehouse.value = warehouseNames[0] || ""
 		},
 		{ immediate: true },
 	)
 
-	const warehouseOptions = computed(() => (warehouses.data || []).map((row) => row.name))
+	watch(company, (name) => save(COMPANY_KEY, name))
+
 	const rows = computed(() => worklist.data?.rows || [])
 	const loading = computed(() => Boolean(worklist.loading))
 	const orderMode = computed(() => Boolean(worklist.data?.order_mode))
@@ -59,7 +77,7 @@ export default function setup({ router, warehouses, worklist }) {
 	watch(
 		warehouse,
 		(name) => {
-			saveWarehouse(name)
+			save(WAREHOUSE_KEY, name)
 			loadRows()
 		},
 		{ immediate: true },
@@ -210,6 +228,8 @@ export default function setup({ router, warehouses, worklist }) {
 	}
 
 	return {
+		company,
+		companyOptions,
 		warehouse,
 		warehouseOptions,
 		filter,

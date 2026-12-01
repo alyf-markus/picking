@@ -44,9 +44,30 @@
        "baseStyles": {
         "alignItems": "center",
         "display": "flex",
-        "gap": "8px"
+        "flexWrap": "wrap",
+        "gap": "8px",
+        "justifyContent": "flex-end"
        },
        "children": [
+        {
+         "baseStyles": {
+          "width": "14rem"
+         },
+         "componentId": "Select-pkcompany",
+         "componentName": "Select",
+         "componentProps": {
+          "modelValue": {
+           "$type": "variable",
+           "name": "company"
+          },
+          "options": "{{ companyOptions }}",
+          "placeholder": "Company w\u00e4hlen"
+         },
+         "mobileStyles": {
+          "width": "11rem"
+         },
+         "visibilityCondition": "companyOptions.length > 1"
+        },
         {
          "baseStyles": {
           "width": "14rem"
@@ -481,7 +502,7 @@
    "auto": 1,
    "document_type": "Warehouse",
    "fetch_document_using_filters": 0,
-   "fields": "[\"name\"]",
+   "fields": "[\"name\", \"company\"]",
    "filters": "{\"is_group\": 0, \"disabled\": 0}",
    "limit": 100,
    "method": "GET",
