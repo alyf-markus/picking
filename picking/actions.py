@@ -1,5 +1,5 @@
 import frappe
-from erpnext.selling.doctype.sales_order.mapper import make_delivery_note
+from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
 from frappe import _
 from frappe.desk.form.assign_to import notify_assignment
 from frappe.utils import flt, now_datetime, sbool
