@@ -354,7 +354,9 @@ def get_line(delivery_note: str, row: str) -> dict:
 		"conversion_factor": line.conversion_factor,
 		"warehouse": line.warehouse,
 		"sales_order": line.against_sales_order,
-		"serial_nos": split_serials(line.serial_no),
+		# Serials prefilled from the order (e.g. its reservation) are not picked yet: the
+		# picker scans as many as the qty needs.
+		"serial_nos": split_serials(line.serial_no) if line.has_item_scanned else [],
 		"batch_no": line.batch_no,
 		"batch_id": frappe.db.get_value("Batch", line.batch_no, "batch_id") if line.batch_no else None,
 		"has_item_scanned": line.has_item_scanned,

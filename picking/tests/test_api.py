@@ -136,6 +136,22 @@ class TestPickingApi(ERPNextTestSuite):
 		self.assertEqual(len(line["serials"]), 3)
 		self.assertEqual([serial["reserved_for"] for serial in reserved], [order.name])
 
+	def test_unpicked_line_starts_without_serials(self):
+		item_code = self.make_stock_item(
+			"_Test Picking Serial Prefill", has_serial_no=1, serial_no_series="_TPSP-.#####"
+		)
+		self.receive(item_code, 3)
+		order = self.reserved_order(item_code, 1)
+		note = make_delivery_note(order.name)
+		note.items[0].serial_no = frappe.get_all("Serial No", {"item_code": item_code}, pluck="serial_no")[0]
+		note.insert()
+
+		self.assertEqual(get_line(note.name, note.items[0].name)["serial_nos"], [])
+
+		note.items[0].has_item_scanned = 1
+		note.save()
+		self.assertEqual(len(get_line(note.name, note.items[0].name)["serial_nos"]), 1)
+
 	def test_line_shows_batch_qty_free_of_other_orders(self):
 		item_code = self.make_stock_item(
 			"_Test Picking Batch", has_batch_no=1, create_new_batch=1, batch_number_series="_TPB-.#####"
