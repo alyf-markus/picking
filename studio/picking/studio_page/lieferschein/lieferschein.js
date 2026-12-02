@@ -22,6 +22,8 @@ export default function setup({ route, router, note }) {
 
 	const lines = computed(() => note.data?.lines || [])
 	const loaded = computed(() => Boolean(note.data))
+	const loadError = computed(() => (note.error ? errorText(note.error) : ""))
+	const linesEmptyText = computed(() => (note.error ? "" : "Lädt …"))
 	const claim = computed(() => note.data?.claim || {}) // { picking_user, picking_user_name, picking_started_at, claimed_by_me }
 	const claimedByOther = computed(() => Boolean(claim.value.picking_user) && !claim.value.claimed_by_me)
 	const canEdit = computed(() => loaded.value && !claimedByOther.value)
@@ -132,6 +134,9 @@ export default function setup({ route, router, note }) {
 	return {
 		noteName,
 		loaded,
+		loadError,
+		linesEmptyText,
+		reload: () => note.reload(),
 		lines,
 		canEdit,
 		claimedByOther,

@@ -144,6 +144,48 @@
      "children": [
       {
        "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "8px"
+       },
+       "children": [
+        {
+         "componentId": "Alert-pkerror",
+         "componentName": "Alert",
+         "componentProps": {
+          "description": "{{ loadError }}",
+          "theme": "red",
+          "title": "Laden fehlgeschlagen"
+         }
+        },
+        {
+         "baseStyles": {
+          "alignSelf": "flex-start"
+         },
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "reload()"
+          }
+         },
+         "componentId": "Button-pkreload",
+         "componentName": "Button",
+         "componentProps": {
+          "iconLeft": "lucide-refresh-cw",
+          "label": "Erneut laden",
+          "size": "lg",
+          "variant": "subtle"
+         }
+        }
+       ],
+       "componentId": "div-pkerror",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "loadError"
+      },
+      {
+       "baseStyles": {
         "alignSelf": "flex-start",
         "maxWidth": "100%",
         "overflowX": "auto"
@@ -465,7 +507,7 @@
        "componentId": "div-pkempty",
        "componentName": "div",
        "originalElement": "div",
-       "visibilityCondition": "!loading && !filteredRows.length"
+       "visibilityCondition": "!loading && !loadError && !filteredRows.length"
       }
      ],
      "componentId": "div-pkbody",

@@ -64,6 +64,15 @@ export default function setup({ router, warehouses, worklist }) {
 
 	const rows = computed(() => worklist.data?.rows || [])
 	const loading = computed(() => Boolean(worklist.loading))
+	const loadError = computed(() => {
+		const error = warehouses.error || worklist.error
+		return error ? error.messages?.join(" ") || error.message : ""
+	})
+
+	function reload() {
+		if (warehouses.error) warehouses.reload()
+		else loadRows()
+	}
 	const orderMode = computed(() => Boolean(worklist.data?.order_mode))
 	const allowPartial = computed(() => Boolean(worklist.data?.allow_partial))
 	const pageTitle = computed(() => (orderMode.value ? "Picking · Aufträge" : "Picking · Lieferscheine"))
@@ -240,6 +249,8 @@ export default function setup({ router, warehouses, worklist }) {
 		tabOptions,
 		filteredRows,
 		loading,
+		loadError,
+		reload,
 		opening,
 		orderMode,
 		pageTitle,
