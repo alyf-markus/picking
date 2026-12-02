@@ -28,6 +28,7 @@ export default function setup({ route, router, pickLine }) {
 	const scanning = ref(false) // a code is being checked on the server
 	const selectedChoice = ref(null)
 	const resetOpen = ref(false)
+	const checkOpen = ref(false) // asks before removing the line or saving a large shortfall
 	const shortfallReason = ref("")
 	// Picked quantity in the row's UOM, prefilled with the full quantity. Less means a shortfall.
 	const pickQty = ref(0)
@@ -40,6 +41,22 @@ export default function setup({ route, router, pickLine }) {
 	const isShortfall = computed(() => Boolean(line.value) && pickedQty.value < line.value.qty)
 	const neededSerials = computed(() => (line.value?.has_serial_no ? pickedStockQty.value : 0))
 	const canReset = computed(() => Boolean(line.value?.has_item_scanned))
+
+	// Enter in or leaving the quantity field. A value above the line's quantity is most likely a
+	// scan that went into this field: restore the full quantity. Enter sends focus to the scan
+	// field; leaving does not, so a tap on the shortfall reason keeps its focus.
+	function leaveQty(focusScan = true) {
+		if (!line.value) return
+		const typed = Number(pickQty.value)
+		if (Number.isNaN(typed) || typed < 0 || typed > line.value.qty) {
+			showMessage(
+				`Menge ${pickQty.value} ist ungültig (höchstens ${line.value.qty} ${line.value.uom}) und wurde zurückgesetzt. Bitte ins Scanfeld scannen.`,
+				"amber",
+			)
+			pickQty.value = line.value.qty
+		}
+		if (focusScan) focusScanInput()
+	}
 
 	function decreaseQty() {
 		pickQty.value = Math.max(pickedQty.value - 1, 0)
@@ -166,8 +183,29 @@ export default function setup({ route, router, pickLine }) {
 		focusScanInput()
 	}
 
-	async function confirmPicked() {
+	// Removing the line and a shortfall of more than half the quantity are confirmed in a dialog.
+	const isLargeShortfall = computed(() => Boolean(line.value) && pickedQty.value < line.value.qty / 2)
+	const checkTitle = computed(() => (pickedQty.value === 0 ? "Position entfernen?" : "Große Fehlmenge?"))
+	const checkMessage = computed(() => {
+		if (!line.value) return ""
+		if (pickedQty.value === 0) {
+			return "Die Position wird aus dem Lieferschein entfernt und die Fehlmenge gemeldet."
+		}
+		return `Nur ${pickedQty.value} von ${line.value.qty} ${line.value.uom} gepickt. Stimmt die Menge?`
+	})
+
+	function confirmPicked() {
 		if (!canConfirm.value || saving.value) return
+		if (isLargeShortfall.value) {
+			checkOpen.value = true
+			return
+		}
+		return saveLine()
+	}
+
+	async function saveLine() {
+		checkOpen.value = false
+		if (saving.value) return
 		saving.value = true
 		try {
 			if (pickedQty.value === 0) {
@@ -275,6 +313,13 @@ export default function setup({ route, router, pickLine }) {
 		canReset,
 		resetOpen,
 		resetMessage,
+		checkOpen,
+		checkTitle,
+		checkMessage,
+		saveLine,
+		leaveQty,
+		loadError: computed(() => (pickLine.error ? errorText(pickLine.error) : "")),
+		reload: () => pickLine.reload(),
 		serialRows,
 		serialProgress,
 		batchLabel,

@@ -110,6 +110,48 @@
      "children": [
       {
        "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "8px"
+       },
+       "children": [
+        {
+         "componentId": "Alert-poserror",
+         "componentName": "Alert",
+         "componentProps": {
+          "description": "{{ loadError }}",
+          "theme": "red",
+          "title": "Laden fehlgeschlagen"
+         }
+        },
+        {
+         "baseStyles": {
+          "alignSelf": "flex-start"
+         },
+         "componentEvents": {
+          "click": {
+           "action": "Run Script",
+           "event": "click",
+           "script": "reload()"
+          }
+         },
+         "componentId": "Button-posreload",
+         "componentName": "Button",
+         "componentProps": {
+          "iconLeft": "lucide-refresh-cw",
+          "label": "Erneut laden",
+          "size": "lg",
+          "variant": "subtle"
+         }
+        }
+       ],
+       "componentId": "div-poserror",
+       "componentName": "div",
+       "originalElement": "div",
+       "visibilityCondition": "loadError"
+      },
+      {
+       "baseStyles": {
         "alignItems": "center",
         "display": "flex",
         "flexDirection": "column",
@@ -156,6 +198,18 @@
            "baseStyles": {
             "textAlign": "center",
             "width": "6rem"
+           },
+           "componentEvents": {
+            "blur": {
+             "action": "Run Script",
+             "event": "blur",
+             "script": "leaveQty(false)"
+            },
+            "keydown.enter": {
+             "action": "Run Script",
+             "event": "keydown.enter",
+             "script": "leaveQty()"
+            }
            },
            "componentId": "TextInput-posqty",
            "componentName": "TextInput",
@@ -518,6 +572,30 @@
        "name": "resetOpen"
       },
       "title": "Pick zur\u00fccksetzen?"
+     }
+    },
+    {
+     "componentId": "Dialog-poscheck",
+     "componentName": "Dialog",
+     "componentProps": {
+      "actions": [
+       {
+        "label": "Best\u00e4tigen",
+        "onClick": "() => { saveLine() }",
+        "variant": "solid"
+       },
+       {
+        "label": "Abbrechen",
+        "onClick": "() => { checkOpen.value = false }",
+        "variant": "subtle"
+       }
+      ],
+      "message": "{{ checkMessage }}",
+      "modelValue": {
+       "$type": "variable",
+       "name": "checkOpen"
+      },
+      "title": "{{ checkTitle }}"
      }
     }
    ],
