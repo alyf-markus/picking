@@ -305,6 +305,12 @@ def get_note(delivery_note: str) -> dict:
 		"warehouse": note.set_warehouse or (note.items[0].warehouse if note.items else None),
 		"docstatus": note.docstatus,
 		"allow_submit": frappe.db.get_single_value("Picking Settings", "allow_submit"),
+		# Opening a note does not claim it; the first pick does (actions.lock_claimed_note).
+		"claim": {
+			**get_picker(note.picking_user),
+			"picking_started_at": note.picking_started_at,
+			"claimed_by_me": note.picking_user == frappe.session.user,
+		},
 		"lines": [
 			{
 				"name": line.name,

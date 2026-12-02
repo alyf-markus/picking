@@ -310,6 +310,31 @@ class TestPickingActions(ERPNextTestSuite):
 
 		self.assertIsNone(frappe.db.get_value("Delivery Note", note.name, "picking_user"))
 
+	def test_note_is_claimed_by_the_first_pick_not_by_opening(self):
+		item_code = self.make_stock_item("_Test Picking Claim On Pick")
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 1)
+
+		with self.set_user(PICKER):
+			self.assertIsNone(get_note(note.name)["claim"]["picking_user"])
+			confirm_line(note.name, note.items[0].name, qty=1)
+			self.assertTrue(get_note(note.name)["claim"]["claimed_by_me"])
+		with self.set_user(OTHER_PICKER):
+			claim = get_note(note.name)["claim"]
+		self.assertEqual((claim["picking_user"], claim["claimed_by_me"]), (PICKER, False))
+
+	def test_claim_does_not_change_modified(self):
+		item_code = self.make_stock_item("_Test Picking Claim Modified")
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 1)
+		modified = frappe.db.get_value("Delivery Note", note.name, "modified")
+
+		with self.set_user(PICKER):
+			claim_note(note.name)
+			release_note(note.name)
+
+		self.assertEqual(frappe.db.get_value("Delivery Note", note.name, "modified"), modified)
+
 	def test_release_if_unpicked_keeps_a_note_the_user_picked_on(self):
 		item_code = self.make_stock_item("_Test Picking Release Unpicked")
 		self.receive(item_code, 5)

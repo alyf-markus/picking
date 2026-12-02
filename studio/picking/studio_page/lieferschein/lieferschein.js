@@ -7,33 +7,24 @@ function errorText(error) {
 }
 
 // Data source of this page: note (API Resource picking.api.get_note for the Delivery Note in the route).
-// Opening the page claims the note for the current user ("In Bearbeitung"); a note claimed by
-// someone else is read-only until it is taken over.
+// Opening the page does not claim the note; the first pick does. A note claimed by someone
+// else is read-only until it is taken over.
 export default function setup({ route, router, note }) {
 	const noteName = route.params.name
-	const claim = ref(null) // { claimed, picking_user, picking_user_name, picking_started_at }
 	const confirmOpen = ref(false)
 	const takeOverOpen = ref(false)
 	const submitting = ref(false)
 
-	async function claimNote(takeOver = false) {
-		try {
-			claim.value = await call("picking.actions.claim_note", { delivery_note: noteName, take_over: takeOver ? 1 : 0 })
-		} catch (error) {
-			toast.error(errorText(error))
-		}
-	}
-
 	onMounted(() => {
 		// The data may still be cached from an earlier visit; reload so picked rows are current.
 		note.reload?.()
-		if (noteName) claimNote()
 	})
 
 	const lines = computed(() => note.data?.lines || [])
 	const loaded = computed(() => Boolean(note.data))
-	const canEdit = computed(() => Boolean(claim.value?.claimed))
-	const claimedByOther = computed(() => Boolean(claim.value && !claim.value.claimed))
+	const claim = computed(() => note.data?.claim || {}) // { picking_user, picking_user_name, picking_started_at, claimed_by_me }
+	const claimedByOther = computed(() => Boolean(claim.value.picking_user) && !claim.value.claimed_by_me)
+	const canEdit = computed(() => loaded.value && !claimedByOther.value)
 	const claimHint = computed(() => {
 		if (!claimedByOther.value) return ""
 		const since = new Date(claim.value.picking_started_at).toLocaleString("de-DE", {
@@ -106,12 +97,17 @@ export default function setup({ route, router, note }) {
 
 	async function takeOver() {
 		takeOverOpen.value = false
-		await claimNote(true)
+		try {
+			await call("picking.actions.claim_note", { delivery_note: noteName, take_over: 1 })
+			await note.reload()
+		} catch (error) {
+			toast.error(errorText(error))
+		}
 	}
 
-	// The back arrow: a note the user only looked at is released, one with own picks stays claimed.
+	// The back arrow: a note the user claimed but did not pick on is released.
 	async function leave() {
-		if (canEdit.value) {
+		if (claim.value.claimed_by_me) {
 			try {
 				await call("picking.actions.release_note", { delivery_note: noteName, only_if_unpicked: 1 })
 			} catch (error) {

@@ -43,6 +43,8 @@ def release_note(delivery_note: str, only_if_unpicked: bool = False):
 	user = frappe.session.user
 	if note.picking_user and note.picking_user != user:
 		frappe.throw(_("Nur {0} kann den Lieferschein freigeben.").format(note.picking_user))
+	if not note.picking_user:
+		return
 	if sbool(only_if_unpicked) and any(line.has_item_scanned and line.picked_by == user for line in note.items):
 		return
 	set_claim(note, None)
@@ -241,7 +243,10 @@ def lock_claimed_note(name: str):
 
 
 def set_claim(note, user: str | None):
-	note.db_set({"picking_user": user, "picking_started_at": now_datetime() if user else None})
+	# Not a change of the document: office users who have it open must not get "modified".
+	note.db_set(
+		{"picking_user": user, "picking_started_at": now_datetime() if user else None}, update_modified=False
+	)
 
 
 def get_row(note, row: str):
