@@ -1,9 +1,6 @@
 {
  "allow_guest": 0,
- "creation": "2026-11-20 12:23:56.962280",
- "docstatus": 0,
- "doctype": "Studio Page",
- "draft_blocks": [
+ "blocks": [
   {
    "baseStyles": {
     "background": "var(--surface-base)",
@@ -470,16 +467,19 @@
    "originalElement": "body"
   }
  ],
+ "creation": "2026-12-10 15:28:54.676093",
+ "docstatus": 0,
+ "doctype": "Studio Page",
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 16:38:43.286973",
+ "modified": "2026-12-10 15:56:19.476904",
  "modified_by": "Administrator",
  "name": "lieferschein",
  "owner": "Administrator",
  "page_name": "page-91084f71",
  "page_title": "Lieferschein",
- "published": 0,
+ "published": 1,
  "resources": [
   {
    "auto": 1,

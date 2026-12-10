@@ -29,7 +29,7 @@ bench --site $SITE install-app picking
 
 Die Installation legt die Rolle "Picker" mit Leserechten auf Lieferschein, Auftrag, Lager und Artikel an. Picken darf, wer diese Rolle oder Schreibrecht auf Lieferscheine hat. Welche Lager jemand sieht, steuern die normalen Benutzerberechtigungen auf Lager oder Company.
 
-Die Studio-Seiten sind nicht veröffentlicht. Die App läuft in der Vorschau unter `/dev/picking`. Dafür braucht man Leserecht auf **Studio Page**.
+Die App läuft danach unter `/picking`. `bench get-app` und `bench build` bauen sie automatisch. Nach Änderungen an den Seiten muss man sie in Studio erneut veröffentlichen und `bench build --app picking` ausführen. Die Vorschau unter `/dev/picking` zeigt auch unveröffentlichte Änderungen, braucht aber Leserecht auf **Studio Page**.
 
 ### Bekannte Grenzen
 

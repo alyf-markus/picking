@@ -1,9 +1,6 @@
 {
  "allow_guest": 0,
- "creation": "2026-11-20 13:06:27.906918",
- "docstatus": 0,
- "doctype": "Studio Page",
- "draft_blocks": [
+ "blocks": [
   {
    "baseStyles": {
     "background": "var(--surface-base)",
@@ -324,16 +321,19 @@
    "originalElement": "body"
   }
  ],
+ "creation": "2026-12-10 15:28:54.627668",
+ "docstatus": 0,
+ "doctype": "Studio Page",
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 16:43:01.105960",
+ "modified": "2026-12-10 15:56:19.488158",
  "modified_by": "Administrator",
  "name": "einstellungen",
  "owner": "Administrator",
  "page_name": "page-eb6700d5",
  "page_title": "Einstellungen",
- "published": 0,
+ "published": 1,
  "resources": [
   {
    "auto": 1,

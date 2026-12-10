@@ -525,22 +525,21 @@
    "originalElement": "body"
   }
  ],
- "creation": "2026-11-20 11:33:05.773809",
+ "creation": "2026-12-10 15:28:54.680407",
  "docstatus": 0,
  "doctype": "Studio Page",
  "frappe_app": "picking",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-26 14:41:02.816811",
+ "modified": "2026-12-10 15:56:19.417774",
  "modified_by": "Administrator",
  "name": "picking",
  "owner": "Administrator",
  "page_name": "page-91d8a66d",
  "page_title": "Picking",
- "published": 0,
+ "published": 1,
  "resources": [
   {
-   "__unsaved": 1,
    "auto": 1,
    "document_type": "Warehouse",
    "fetch_document_using_filters": 0,
@@ -554,7 +553,6 @@
    "sort_order": "ASC"
   },
   {
-   "__unsaved": 1,
    "auto": 0,
    "fetch_document_using_filters": 0,
    "limit": 0,
