@@ -41,14 +41,16 @@ export default function setup({ route, router, note }) {
 			: "",
 	)
 
-	const pickedCount = computed(() => lines.value.filter((row) => row.has_item_scanned).length)
-	const allPicked = computed(() => lines.value.length > 0 && pickedCount.value === lines.value.length)
+	// Services and bundle parents (needs_pick 0) are delivered without a pick.
+	const linesToPick = computed(() => lines.value.filter((row) => row.needs_pick))
+	const pickedCount = computed(() => linesToPick.value.filter((row) => row.has_item_scanned).length)
+	const allPicked = computed(() => pickedCount.value === linesToPick.value.length && lines.value.length > 0)
 	const progressLabel = computed(() => {
-		const counted = `${pickedCount.value} von ${lines.value.length} gepickt`
+		const counted = `${pickedCount.value} von ${linesToPick.value.length} gepickt`
 		return allPicked.value ? `Versandbereit · ${counted}` : counted
 	})
 	const progressValue = computed(() =>
-		lines.value.length ? Math.round((pickedCount.value / lines.value.length) * 100) : 0,
+		linesToPick.value.length ? Math.round((pickedCount.value / linesToPick.value.length) * 100) : 100,
 	)
 
 	const noteMeta = computed(() => {
@@ -60,6 +62,7 @@ export default function setup({ route, router, note }) {
 
 	function lineDetail(row) {
 		const parts = [itemIdentity(row)]
+		if (!row.needs_pick) parts.push("Kein Lagerartikel, wird ohne Picken geliefert")
 		if (row.has_serial_no) {
 			const serials = splitSerials(row.serial_no)
 			parts.push(serials.length ? `SN ${serials.join(", ")}` : "Seriennummer nötig")
@@ -120,6 +123,7 @@ export default function setup({ route, router, note }) {
 	}
 
 	function openLine(rowName) {
+		if (!lines.value.find((row) => row.name === rowName)?.needs_pick) return
 		if (!canEdit.value) {
 			toast.error("Der Lieferschein ist in Bearbeitung von jemand anderem. Bitte zuerst übernehmen.")
 			return

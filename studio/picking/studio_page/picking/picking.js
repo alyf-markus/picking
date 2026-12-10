@@ -24,8 +24,16 @@ const STATUS_LABELS = {
 	blocked: "Nicht lieferbar",
 	in_progress: "In Bearbeitung",
 	ready: "Versandbereit",
+	on_hold: "Auftrag gesperrt",
 }
-const STATUS_THEMES = { deliverable: "green", partial: "amber", blocked: "red", in_progress: "blue", ready: "green" }
+const STATUS_THEMES = {
+	deliverable: "green",
+	partial: "amber",
+	blocked: "red",
+	in_progress: "blue",
+	ready: "green",
+	on_hold: "gray",
+}
 
 // Data sources of this page:
 // - warehouses: Document List of non-group, enabled warehouses with their company
@@ -216,6 +224,10 @@ export default function setup({ router, warehouses, worklist }) {
 
 	async function openRow(row) {
 		if (opening.value) return
+		if (row.status === "on_hold") {
+			toast.error("Der Auftrag zu diesem Lieferschein ist angehalten oder geschlossen.")
+			return
+		}
 		if (row.kind === "note") return openNote(row.name)
 		if (row.draft_note) return openNote(row.draft_note)
 		if (!isSelectable(row)) {

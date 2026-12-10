@@ -1,5 +1,6 @@
 import frappe
 from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
+from erpnext.utilities.transaction_base import get_whole_number_uoms
 from frappe import _
 from frappe.desk.form.assign_to import notify_assignment
 from frappe.utils import flt, now_datetime, sbool
@@ -8,7 +9,9 @@ from frappe.utils.user import get_users_with_role
 from picking.api import (
 	StockPool,
 	get_batches,
+	get_cut_stock_qty,
 	get_draft_notes,
+	get_non_stock_items,
 	get_order_rows,
 	get_picker,
 	get_reserved_entries,
@@ -162,7 +165,8 @@ def submit_note(delivery_note: str):
 	if not frappe.db.get_single_value("Picking Settings", "allow_submit"):
 		frappe.throw(_("Das Buchen in der Picking-App ist nicht freigegeben."))
 	note = lock_claimed_note(delivery_note)
-	if not all(line.has_item_scanned for line in note.items):
+	non_stock_items = get_non_stock_items({line.item_code for line in note.items})
+	if not all(line.has_item_scanned or line.item_code in non_stock_items for line in note.items):
 		frappe.throw(_("Es sind noch nicht alle Positionen gepickt."))
 	note.picking_user = None
 	note.picking_started_at = None
@@ -195,12 +199,16 @@ def create_note_from_order(sales_order: str, warehouse: str) -> str:
 	target.flags.ignore_permissions = True
 	note = make_delivery_note(sales_order, target)
 	remaining = dict(order["free_by_item"])
+	non_stock_items = get_non_stock_items({line.item_code for line in note.items})
+	whole_number_uoms = get_whole_number_uoms([line.uom for line in note.items])
 	items = []
 	for line in note.items:
 		if line.warehouse != warehouse:
 			continue
-		if order["status"] == "partial":
-			stock_qty = min(line.stock_qty, max(remaining.get(line.item_code, 0), 0))
+		if order["status"] == "partial" and line.item_code not in non_stock_items:
+			stock_qty = get_cut_stock_qty(
+				line.stock_qty, remaining.get(line.item_code, 0), line.conversion_factor, line.uom in whole_number_uoms
+			)
 			if stock_qty <= 0:
 				continue
 			remaining[line.item_code] -= stock_qty

@@ -281,7 +281,7 @@
            "componentProps": {
             "icon": "lucide-circle-check"
            },
-           "visibilityCondition": "dataItem.has_item_scanned"
+           "visibilityCondition": "dataItem.has_item_scanned || !dataItem.needs_pick"
           },
           {
            "baseStyles": {
@@ -295,7 +295,7 @@
            "componentProps": {
             "icon": "lucide-circle"
            },
-           "visibilityCondition": "!dataItem.has_item_scanned"
+           "visibilityCondition": "!dataItem.has_item_scanned && dataItem.needs_pick"
           },
           {
            "baseStyles": {

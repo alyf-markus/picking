@@ -1,8 +1,11 @@
 import frappe
 from erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle import get_batch_qty_for_stock
-from frappe.utils import get_fullname
+from erpnext.utilities.transaction_base import get_whole_number_uoms
+from frappe.utils import flt, get_fullname
 
 CLOSED_RESERVATION_STATUSES = ["Delivered", "Cancelled", "Closed"]
+# ERPNext refuses to save a Delivery Note against a Sales Order with one of these statuses.
+HELD_ORDER_STATUSES = ["On Hold", "Closed"]
 
 
 @frappe.whitelist()
@@ -93,8 +96,23 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 		order_by="posting_date asc, name asc",
 	)
 
+	# Services and product bundle parents have no stock: they are delivered without a pick.
+	non_stock_items = get_non_stock_items({line.item_code for line in lines})
+	held_orders = set(
+		frappe.get_all(
+			"Sales Order",
+			filters={
+				"name": ["in", list({line.against_sales_order for line in lines if line.against_sales_order})],
+				"status": ["in", HELD_ORDER_STATUSES],
+			},
+			pluck="name",
+		)
+	)
+
 	notes = {}
 	for line in lines:
+		if line.item_code in non_stock_items:
+			continue
 		note = notes.setdefault(
 			line.name,
 			{
@@ -102,6 +120,7 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 				"customer_name": line.customer_name,
 				"date": line.posting_date,
 				"picking_user": line.picking_user,
+				"on_hold": False,
 				"needed": {},
 				"sales_orders": {},
 				"line_count": 0,
@@ -110,6 +129,7 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 			},
 		)
 		note["line_count"] += 1
+		note["on_hold"] = note["on_hold"] or line.against_sales_order in held_orders
 		note["picked_count"] += line.has_item_scanned
 		if line.has_item_scanned and line.picked_by:
 			note["picked_by"].add(line.picked_by)
@@ -118,6 +138,14 @@ def get_draft_notes(warehouse: str) -> list[dict]:
 		if line.against_sales_order:
 			orders.add(line.against_sales_order)
 	return list(notes.values())
+
+
+def get_non_stock_items(item_codes: set) -> set:
+	if not item_codes:
+		return set()
+	return set(
+		frappe.get_all("Item", filters={"name": ["in", list(item_codes)], "is_stock_item": 0}, pluck="name")
+	)
 
 
 def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
@@ -129,11 +157,14 @@ def get_note_rows(notes: list[dict], pool: StockPool) -> list[dict]:
 			if qty > pool.available(item_code, note["sales_orders"][item_code])
 		]
 		all_picked = note["picked_count"] == note["line_count"]
-		if all_picked or not missing:
+		# A note of a held order cannot be saved, so it gets no stock.
+		if not note["on_hold"] and (all_picked or not missing):
 			take_note(pool, note)
 
 		status = "deliverable"
-		if all_picked:
+		if note["on_hold"]:
+			status = "on_hold"
+		elif all_picked:
 			status = "ready"
 		elif note["picking_user"]:
 			status = "in_progress"
@@ -173,7 +204,8 @@ def get_order_rows(warehouse: str, notes: list[dict], pool: StockPool, allow_par
 	# Draft notes are work in progress: their stock is spoken for before any open order.
 	draft_by_order = {}
 	for note in notes:
-		take_note(pool, note)
+		if not note["on_hold"]:
+			take_note(pool, note)
 		for sales_orders in note["sales_orders"].values():
 			for sales_order in sales_orders:
 				draft_by_order.setdefault(sales_order, note)
@@ -223,13 +255,25 @@ def count_pickable_lines(order: dict, free_by_item: dict) -> int:
 	"""Lines that get stock when a note is made from the order, handed out in line order
 	like `create_note_from_order` does."""
 	remaining = dict(free_by_item)
+	whole_number_uoms = get_whole_number_uoms([uom for _item, _qty, _factor, uom in order["lines"]])
 	count = 0
-	for item_code, pending_qty in order["lines"]:
-		stock_qty = min(pending_qty, max(remaining[item_code], 0))
+	for item_code, pending_qty, conversion_factor, uom in order["lines"]:
+		stock_qty = get_cut_stock_qty(
+			pending_qty, remaining[item_code], conversion_factor, uom in whole_number_uoms
+		)
 		if stock_qty > 0:
 			remaining[item_code] -= stock_qty
 			count += 1
 	return count
+
+
+def get_cut_stock_qty(pending_qty: float, free_qty: float, conversion_factor: float, whole_units: bool) -> float:
+	"""Stock qty of a line cut to the free stock. A unit that must be a whole number (e.g. a box
+	of 6) is cut to whole units, so 7 free pieces give 1 box."""
+	stock_qty = min(pending_qty, max(free_qty, 0))
+	if whole_units:
+		stock_qty = flt(stock_qty / conversion_factor, 6) // 1 * conversion_factor
+	return stock_qty
 
 
 def get_open_orders(warehouse: str) -> list[dict]:
@@ -241,6 +285,9 @@ def get_open_orders(warehouse: str) -> list[dict]:
 			["Sales Order", "status", "not in", ["Closed", "On Hold", "Completed"]],
 			["Sales Order", "per_delivered", "<", 100],
 			["Sales Order Item", "warehouse", "=", warehouse],
+			# Services, bundle parents and drop-ship lines are not picked from this warehouse.
+			["Sales Order Item", "is_stock_item", "=", 1],
+			["Sales Order Item", "delivered_by_supplier", "=", 0],
 		],
 		fields=[
 			"name",
@@ -250,6 +297,7 @@ def get_open_orders(warehouse: str) -> list[dict]:
 			"items.stock_qty",
 			"items.delivered_qty",
 			"items.conversion_factor",
+			"items.uom",
 		],
 		order_by="delivery_date asc, name asc, `tabSales Order Item`.idx asc",
 	)
@@ -271,7 +319,7 @@ def get_open_orders(warehouse: str) -> list[dict]:
 			},
 		)
 		order["line_count"] += 1
-		order["lines"].append((line.item_code, pending_qty))
+		order["lines"].append((line.item_code, pending_qty, line.conversion_factor, line.uom))
 		order["needed"][line.item_code] = order["needed"].get(line.item_code, 0) + pending_qty
 	return list(orders.values())
 
@@ -286,7 +334,9 @@ def get_note(delivery_note: str) -> dict:
 	items = {
 		item.name: item
 		for item in frappe.get_all(
-			"Item", filters={"name": ["in", item_codes]}, fields=["name", "has_serial_no", "has_batch_no"]
+			"Item",
+			filters={"name": ["in", item_codes]},
+			fields=["name", "has_serial_no", "has_batch_no", "is_stock_item"],
 		)
 	}
 	barcodes = {}
@@ -327,6 +377,8 @@ def get_note(delivery_note: str) -> dict:
 				"batch_id": frappe.db.get_value("Batch", line.batch_no, "batch_id") if line.batch_no else None,
 				"has_serial_no": items[line.item_code].has_serial_no,
 				"has_batch_no": items[line.item_code].has_batch_no,
+				# Services and bundle parents are delivered without a pick.
+				"needs_pick": items[line.item_code].is_stock_item,
 				"ean": barcodes.get(line.item_code),
 			}
 			for line in note.items

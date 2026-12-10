@@ -58,6 +58,35 @@ class TestPickingApi(ERPNextTestSuite):
 
 		self.assertEqual(self.worklist_row(note.name)["status"], "blocked")
 
+	def test_service_line_does_not_block_an_order(self):
+		self.set_picking_settings(start_from="Aufträge")
+		item_code = self.make_stock_item("_Test Picking With Service")
+		service = make_item("_Test Picking Service", {"is_stock_item": 0}).name
+		self.receive(item_code, 5)
+		order = make_sales_order(
+			item_list=[
+				{"item_code": item_code, "qty": 2, "rate": 100, "warehouse": WAREHOUSE},
+				{"item_code": service, "qty": 1, "rate": 10, "warehouse": WAREHOUSE},
+			],
+		)
+
+		row = self.worklist_row(order.name)
+		self.assertEqual((row["status"], row["line_count"], row["pickable_count"]), ("deliverable", 1, 1))
+
+	def test_note_of_an_order_on_hold_is_blocked_and_frees_its_stock(self):
+		item_code = self.make_stock_item("_Test Picking On Hold")
+		self.receive(item_code, 2)
+		order = make_sales_order(item_code=item_code, qty=2, warehouse=WAREHOUSE)
+		held = make_delivery_note(order.name)
+		held.posting_date = add_days(nowdate(), -1)
+		held.set_posting_time = 1
+		held.insert()
+		frappe.db.set_value("Sales Order", order.name, "status", "On Hold")
+		later = create_delivery_note(item_code=item_code, qty=2, warehouse=WAREHOUSE, do_not_submit=1)
+
+		self.assertEqual(self.worklist_row(held.name)["status"], "on_hold")
+		self.assertEqual(self.worklist_row(later.name)["status"], "deliverable")
+
 	def test_return_note_is_not_in_the_worklist(self):
 		item_code = self.make_stock_item("_Test Picking Return")
 		self.receive(item_code, 5)

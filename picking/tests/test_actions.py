@@ -392,6 +392,52 @@ class TestPickingActions(ERPNextTestSuite):
 
 		self.assertEqual(first, second)
 
+	def test_partial_note_keeps_whole_number_units(self):
+		self.set_picking_settings(start_from="Aufträge", partial_delivery="Verfügbare Menge liefern")
+		if not frappe.db.exists("UOM", "_Test Picking Karton"):
+			frappe.get_doc({"doctype": "UOM", "uom_name": "_Test Picking Karton", "must_be_whole_number": 1}).insert()
+		item_code = self.make_stock_item(
+			"_Test Picking Karton Item",
+			stock_uom="Nos",
+			uoms=[{"uom": "Nos", "conversion_factor": 1}, {"uom": "_Test Picking Karton", "conversion_factor": 6}],
+		)
+		self.receive(item_code, 7)
+		order = make_sales_order(
+			item_list=[
+				{
+					"item_code": item_code,
+					"qty": 2,
+					"uom": "_Test Picking Karton",
+					"conversion_factor": 6,
+					"rate": 100,
+					"warehouse": WAREHOUSE,
+				}
+			],
+		)
+
+		with self.set_user(PICKER):
+			name = create_note_from_order(order.name, WAREHOUSE)
+
+		line = frappe.get_doc("Delivery Note", name).items[0]
+		self.assertEqual((line.qty, line.stock_qty), (1, 6))
+
+	def test_service_line_needs_no_pick_before_submit(self):
+		self.set_picking_settings(allow_submit=1)
+		item_code = self.make_stock_item("_Test Picking Submit With Service")
+		service = make_item("_Test Picking Submit Service", {"is_stock_item": 0}).name
+		self.receive(item_code, 5)
+		note = self.draft_note(item_code, 1)
+		note.append("items", {"item_code": service, "qty": 1, "rate": 10})
+		note.save()
+
+		with self.set_user(PICKER):
+			lines = get_note(note.name)["lines"]
+			confirm_line(note.name, note.items[0].name, qty=1)
+			submit_note(note.name)
+
+		self.assertEqual([line["needs_pick"] for line in lines], [1, 0])
+		self.assertEqual(frappe.db.get_value("Delivery Note", note.name, "docstatus"), 1)
+
 	def test_submit_needs_setting_and_clears_the_claim(self):
 		item_code = self.make_stock_item("_Test Picking Submit")
 		self.receive(item_code, 5)
