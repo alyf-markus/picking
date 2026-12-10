@@ -16,12 +16,12 @@ class PickingSettings(Document):
 
 		allow_serial_override: DF.Check
 		allow_submit: DF.Check
-		capture_mode: DF.Literal["Scan oder Auswahl", "Nur Scan"]
-		partial_delivery: DF.Literal["Nur voll lieferbare", "Verf\u00fcgbare Menge liefern"]
+		capture_mode: DF.Literal["Scan or select", "Scan only"]
+		partial_delivery: DF.Literal["Fully deliverable only", "Deliver available quantity"]
 		shortfall_reasons: DF.SmallText
 		shortfall_role: DF.Link | None
 		shortfall_user: DF.Link | None
-		start_from: DF.Literal["Lieferscheine", "Auftr\u00e4ge"]
+		start_from: DF.Literal["Delivery Notes", "Sales Orders"]
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "Picking Settings"

@@ -2,7 +2,7 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.permissions import add_permission
 
-PICKER_ROLE = "Kommissionierer"
+PICKER_ROLE = "Picker"
 # Pickers read these directly (list and document data sources). ERPNext also checks read
 # access on Item while saving a Delivery Note or a Stock Reservation Entry. Everything else
 # pickers do goes through picking.api and picking.actions.

@@ -4,6 +4,10 @@ from erpnext.utilities.transaction_base import get_whole_number_uoms
 from frappe.utils import flt, get_fullname
 
 CLOSED_RESERVATION_STATUSES = ["Delivered", "Cancelled", "Closed"]
+# Values of the Select fields in Picking Settings.
+START_FROM_ORDERS = "Sales Orders"
+PARTIAL_DELIVER_AVAILABLE = "Deliver available quantity"
+CAPTURE_SCAN_ONLY = "Scan only"
 # ERPNext refuses to save a Delivery Note against a Sales Order with one of these statuses.
 HELD_ORDER_STATUSES = ["On Hold", "Closed"]
 
@@ -19,8 +23,8 @@ def get_worklist(warehouse: str) -> dict:
 	frappe.has_permission("Delivery Note", "read", throw=True)
 	frappe.has_permission("Warehouse", "read", warehouse, throw=True)
 	settings = frappe.get_single("Picking Settings")
-	order_mode = settings.start_from == "Aufträge"
-	allow_partial = settings.partial_delivery == "Verfügbare Menge liefern"
+	order_mode = settings.start_from == START_FROM_ORDERS
+	allow_partial = settings.partial_delivery == PARTIAL_DELIVER_AVAILABLE
 
 	pool = StockPool(warehouse)
 	notes = get_draft_notes(warehouse)
@@ -426,6 +430,14 @@ def get_line(delivery_note: str, row: str) -> dict:
 		"serials": get_serials(line, reservations) if item.has_serial_no else [],
 		"batches": get_batches(line, reservations) if item.has_batch_no else [],
 	}
+
+
+@frappe.whitelist()
+def get_translations() -> dict:
+	"""This app's translations for the user's language, for the Studio pages."""
+	from frappe.translate import get_translations_from_apps
+
+	return {"lang": frappe.local.lang, "messages": get_translations_from_apps(frappe.local.lang, ["picking"])}
 
 
 def get_shortfall_reasons() -> list[str]:

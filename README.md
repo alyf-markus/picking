@@ -27,7 +27,7 @@ bench get-app $URL_OF_THIS_REPO --branch version-16
 bench --site $SITE install-app picking
 ```
 
-Die Installation legt die Rolle "Kommissionierer" mit Leserechten auf Lieferschein, Auftrag, Lager und Artikel an. Picken darf, wer diese Rolle oder Schreibrecht auf Lieferscheine hat. Welche Lager jemand sieht, steuern die normalen Benutzerberechtigungen auf Lager oder Company.
+Die Installation legt die Rolle "Picker" mit Leserechten auf Lieferschein, Auftrag, Lager und Artikel an. Picken darf, wer diese Rolle oder Schreibrecht auf Lieferscheine hat. Welche Lager jemand sieht, steuern die normalen Benutzerberechtigungen auf Lager oder Company.
 
 Die Studio-Seiten sind nicht veröffentlicht. Die App läuft in der Vorschau unter `/dev/picking`. Dafür braucht man Leserecht auf **Studio Page**.
 
@@ -40,7 +40,7 @@ Die Studio-Seiten sind nicht veröffentlicht. Die App läuft in der Vorschau unt
 - **Lieferscheine mit Positionen aus mehreren Lagern:** Die Arbeitsliste zählt nur die Positionen des gewählten Lagers. Gebucht werden kann erst, wenn alle Positionen gepickt sind.
 - **Belegung:** Ein Lieferschein bleibt belegt, bis er gebucht oder übernommen wird. Freigegeben wird er nur, wenn der Picker ihn mit dem Zurück-Pfeil der App verlässt und noch nichts gepickt hat. Eine Freigabe nach Zeit gibt es nicht.
 - **Lagerort:** Keine Lagerplätze und keine Laufweg-Sortierung.
-- Die Oberfläche ist nur auf Deutsch.
+- Übersetzt ist die Oberfläche bisher nur ins Deutsche. Quelltexte sind Englisch, weitere Sprachen kommen als `.po`-Datei nach `picking/locale/`.
 
 ### Tests
 

@@ -1,6 +1,7 @@
 import { ref, computed, onMounted } from "vue"
 import { call, toast } from "frappe-ui"
 import { splitSerials, formatQty, itemIdentity, returnTo } from "@app/lib/picking.js"
+import { __, loadTranslations, userLocale } from "@app/lib/i18n.js"
 
 function errorText(error) {
 	return error.messages?.join(" ") || error.message
@@ -10,6 +11,7 @@ function errorText(error) {
 // Opening the page does not claim the note; the first pick does. A note claimed by someone
 // else is read-only until it is taken over.
 export default function setup({ route, router, note }) {
+	loadTranslations()
 	const noteName = route.params.name
 	const confirmOpen = ref(false)
 	const takeOverOpen = ref(false)
@@ -23,21 +25,23 @@ export default function setup({ route, router, note }) {
 	const lines = computed(() => note.data?.lines || [])
 	const loaded = computed(() => Boolean(note.data))
 	const loadError = computed(() => (note.error ? errorText(note.error) : ""))
-	const linesEmptyText = computed(() => (note.error ? "" : "Lädt …"))
+	const linesEmptyText = computed(() => (note.error ? "" : __("Loading …")))
 	const claim = computed(() => note.data?.claim || {}) // { picking_user, picking_user_name, picking_started_at, claimed_by_me }
 	const claimedByOther = computed(() => Boolean(claim.value.picking_user) && !claim.value.claimed_by_me)
 	const canEdit = computed(() => loaded.value && !claimedByOther.value)
 	const claimHint = computed(() => {
 		if (!claimedByOther.value) return ""
-		const since = new Date(claim.value.picking_started_at).toLocaleString("de-DE", {
+		const since = new Date(claim.value.picking_started_at).toLocaleString(userLocale(), {
 			dateStyle: "short",
 			timeStyle: "short",
 		})
-		return `In Bearbeitung von ${claim.value.picking_user_name} seit ${since}. Nur lesend geöffnet.`
+		return __("Being picked by {0} since {1}. Opened read-only.", [claim.value.picking_user_name, since])
 	})
 	const takeOverMessage = computed(() =>
 		claimedByOther.value
-			? `${claim.value.picking_user_name} bearbeitet diesen Lieferschein. Nach dem Übernehmen kann nur noch der neue Bearbeiter daran arbeiten.`
+			? __("{0} is picking this delivery note. After taking it over, only the new picker can work on it.", [
+					claim.value.picking_user_name,
+				])
 			: "",
 	)
 
@@ -46,8 +50,8 @@ export default function setup({ route, router, note }) {
 	const pickedCount = computed(() => linesToPick.value.filter((row) => row.has_item_scanned).length)
 	const allPicked = computed(() => pickedCount.value === linesToPick.value.length && lines.value.length > 0)
 	const progressLabel = computed(() => {
-		const counted = `${pickedCount.value} von ${linesToPick.value.length} gepickt`
-		return allPicked.value ? `Versandbereit · ${counted}` : counted
+		const counted = __("{0} of {1} picked", [pickedCount.value, linesToPick.value.length])
+		return allPicked.value ? __("Ready to ship · {0}", [counted]) : counted
 	})
 	const progressValue = computed(() =>
 		linesToPick.value.length ? Math.round((pickedCount.value / linesToPick.value.length) * 100) : 100,
@@ -56,33 +60,37 @@ export default function setup({ route, router, note }) {
 	const noteMeta = computed(() => {
 		const data = note.data
 		if (!data) return ""
-		const date = new Date(data.posting_date).toLocaleDateString("de-DE")
+		const date = new Date(data.posting_date).toLocaleDateString(userLocale())
 		return `${data.customer_name} · ${date} · ${data.warehouse || ""}`
 	})
 
 	function lineDetail(row) {
 		const parts = [itemIdentity(row)]
-		if (!row.needs_pick) parts.push("Kein Lagerartikel, wird ohne Picken geliefert")
+		if (!row.needs_pick) parts.push(__("Not a stock item, delivered without picking"))
 		if (row.has_serial_no) {
 			const serials = splitSerials(row.serial_no)
-			parts.push(serials.length ? `SN ${serials.join(", ")}` : "Seriennummer nötig")
+			parts.push(serials.length ? __("SN {0}", [serials.join(", ")]) : __("Serial number needed"))
 		}
 		if (row.has_batch_no) {
-			parts.push(row.batch_id ? `Charge ${row.batch_id}` : "Charge nötig")
+			parts.push(row.batch_id ? __("Batch {0}", [row.batch_id]) : __("Batch needed"))
 		}
 		if (row.has_item_scanned && row.picked_by_name) {
 			const time = row.picked_at
-				? ` · ${new Date(row.picked_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`
+				? ` · ${new Date(row.picked_at).toLocaleTimeString(userLocale(), { hour: "2-digit", minute: "2-digit" })}`
 				: ""
-			parts.push(`gepickt von ${row.picked_by_name}${time}`)
+			parts.push(__("picked by {0}", [row.picked_by_name]) + time)
 		}
-		if (row.shortfall_reason) parts.push(`Fehlmenge: ${row.shortfall_reason}`)
+		if (row.shortfall_reason) parts.push(__("Shortfall: {0}", [row.shortfall_reason]))
 		return parts.join(" · ")
 	}
 
 	const canSubmit = computed(() => canEdit.value && allPicked.value && Boolean(note.data?.allow_submit))
 	const confirmMessage = computed(
-		() => `Lieferschein ${noteName} wird gebucht. Der Bestand wird dabei abgebucht; das lässt sich nur durch Stornieren im Desk rückgängig machen.`,
+		() =>
+			__(
+				"Delivery note {0} will be submitted. This books the stock out; only cancelling it in the desk undoes that.",
+				[noteName],
+			),
 	)
 
 	// Submits the Delivery Note; ERPNext validates stock, serial numbers and batches here.
@@ -91,7 +99,7 @@ export default function setup({ route, router, note }) {
 		submitting.value = true
 		try {
 			await call("picking.actions.submit_note", { delivery_note: noteName })
-			toast.success(`Lieferschein ${noteName} gebucht`)
+			toast.success(__("Delivery note {0} submitted", [noteName]))
 			backToList()
 		} catch (error) {
 			toast.error(errorText(error))
@@ -125,7 +133,7 @@ export default function setup({ route, router, note }) {
 	function openLine(rowName) {
 		if (!lines.value.find((row) => row.name === rowName)?.needs_pick) return
 		if (!canEdit.value) {
-			toast.error("Der Lieferschein ist in Bearbeitung von jemand anderem. Bitte zuerst übernehmen.")
+			toast.error(__("Someone else is picking this delivery note. Please take it over first."))
 			return
 		}
 		router.push({ name: "Position", params: { name: noteName, row: rowName } })
@@ -136,6 +144,7 @@ export default function setup({ route, router, note }) {
 	}
 
 	return {
+		__,
 		noteName,
 		loaded,
 		loadError,

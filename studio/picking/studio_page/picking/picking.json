@@ -61,7 +61,7 @@
            "name": "company"
           },
           "options": "{{ companyOptions }}",
-          "placeholder": "Company w\u00e4hlen"
+          "placeholder": "{{ __(\"Select company\") }}"
          },
          "mobileStyles": {
           "width": "11rem"
@@ -80,7 +80,7 @@
            "name": "warehouse"
           },
           "options": "{{ warehouseOptions }}",
-          "placeholder": "Lager w\u00e4hlen"
+          "placeholder": "{{ __(\"Select warehouse\") }}"
          },
          "mobileStyles": {
           "width": "11rem"
@@ -155,7 +155,7 @@
          "componentProps": {
           "description": "{{ loadError }}",
           "theme": "red",
-          "title": "Laden fehlgeschlagen"
+          "title": "{{ __(\"Loading failed\") }}"
          }
         },
         {
@@ -173,7 +173,7 @@
          "componentName": "Button",
          "componentProps": {
           "iconLeft": "lucide-refresh-cw",
-          "label": "Erneut laden",
+          "label": "{{ __(\"Reload\") }}",
           "size": "lg",
           "variant": "subtle"
          }
@@ -230,7 +230,7 @@
          "componentName": "TextBlock",
          "componentProps": {
           "fontSize": "text-sm",
-          "text": "Gepickt"
+          "text": "{{ __(\"Picked\") }}"
          }
         },
         {
@@ -241,7 +241,7 @@
          "componentName": "TextBlock",
          "componentProps": {
           "fontSize": "text-sm",
-          "text": "Status"
+          "text": "{{ __(\"Status\") }}"
          }
         }
        ],
@@ -500,7 +500,7 @@
          "componentName": "TextBlock",
          "componentProps": {
           "fontSize": "text-sm",
-          "text": "In diesem Lager gibt es nichts zu picken."
+          "text": "{{ __(\"There is nothing to pick in this warehouse.\") }}"
          }
         }
        ],

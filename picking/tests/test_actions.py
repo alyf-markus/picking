@@ -35,20 +35,20 @@ class TestPickingActions(ERPNextTestSuite):
 		stock_settings.auto_reserve_serial_and_batch = 1
 		stock_settings.save()
 		self.set_picking_settings(
-			start_from="Lieferscheine",
-			partial_delivery="Nur voll lieferbare",
-			capture_mode="Scan oder Auswahl",
+			start_from="Delivery Notes",
+			partial_delivery="Fully deliverable only",
+			capture_mode="Scan or select",
 			allow_submit=0,
 			allow_serial_override=0,
 			shortfall_user="Administrator",
 			shortfall_role=None,
-			shortfall_reasons="Nicht gefunden\nBeschädigt\nFehlender Bestand",
+			shortfall_reasons="Not found\nDamaged\nOut of stock",
 		)
 		for user in (PICKER, OTHER_PICKER):
-			make_user(user, "Kommissionierer")
+			make_user(user, "Picker")
 		make_user(NO_ROLE_USER)
 		make_user(READ_ONLY_USER, "Accounts User")
-		make_user(OTHER_WAREHOUSE_PICKER, "Kommissionierer")
+		make_user(OTHER_WAREHOUSE_PICKER, "Picker")
 		if not frappe.db.exists("User Permission", {"user": OTHER_WAREHOUSE_PICKER, "allow": "Warehouse"}):
 			frappe.get_doc(
 				{
@@ -130,16 +130,16 @@ class TestPickingActions(ERPNextTestSuite):
 				qty=3,
 				shortfall_reason="Hat der Hund gefressen",
 			)
-			confirm_line(note.name, note.items[0].name, qty=3, shortfall_reason="Beschädigt")
+			confirm_line(note.name, note.items[0].name, qty=3, shortfall_reason="Damaged")
 
 		line = frappe.db.get_value("Delivery Note Item", note.items[0].name, ["qty", "shortfall_reason"], as_dict=True)
-		self.assertEqual((line.qty, line.shortfall_reason), (3, "Beschädigt"))
+		self.assertEqual((line.qty, line.shortfall_reason), (3, "Damaged"))
 		self.assertEqual(self.shortfall_todos(note), ["Administrator"])
 		description = frappe.db.get_value("ToDo", {"reference_name": note.name}, "description")
-		self.assertIn("Beschädigt", description)
+		self.assertIn("Damaged", description)
 
 	def test_scan_only_rejects_a_line_without_scan(self):
-		self.set_picking_settings(capture_mode="Nur Scan")
+		self.set_picking_settings(capture_mode="Scan only")
 		item_code = self.make_stock_item("_Test Picking Scan Only")
 		self.receive(item_code, 5)
 		note = self.draft_note(item_code, 1)
@@ -273,7 +273,7 @@ class TestPickingActions(ERPNextTestSuite):
 
 		with self.set_user(PICKER):
 			self.assertRaises(frappe.ValidationError, remove_line, note.name, row)
-			remove_line(note.name, row, shortfall_reason="Nicht gefunden")
+			remove_line(note.name, row, shortfall_reason="Not found")
 
 		self.assertFalse(frappe.db.exists("Delivery Note Item", row))
 		self.assertEqual(self.shortfall_todos(note), ["Administrator"])
@@ -286,7 +286,7 @@ class TestPickingActions(ERPNextTestSuite):
 		row = note.items[0].name
 
 		with self.set_user(PICKER):
-			confirm_line(note.name, row, qty=3, shortfall_reason="Fehlender Bestand")
+			confirm_line(note.name, row, qty=3, shortfall_reason="Out of stock")
 			reset_line(note.name, row)
 
 		line = frappe.get_doc("Delivery Note Item", row)
@@ -368,7 +368,7 @@ class TestPickingActions(ERPNextTestSuite):
 	# --- orders and submit ----------------------------------------------------
 
 	def test_note_from_order_is_cut_to_free_stock_and_claimed(self):
-		self.set_picking_settings(start_from="Aufträge", partial_delivery="Verfügbare Menge liefern")
+		self.set_picking_settings(start_from="Sales Orders", partial_delivery="Deliver available quantity")
 		item_code = self.make_stock_item("_Test Picking From Order")
 		self.receive(item_code, 2)
 		order = make_sales_order(item_code=item_code, qty=5, warehouse=WAREHOUSE)
@@ -380,7 +380,7 @@ class TestPickingActions(ERPNextTestSuite):
 		self.assertEqual((note.items[0].qty, note.picking_user), (2, PICKER))
 
 	def test_second_note_from_the_same_order_returns_the_first(self):
-		self.set_picking_settings(start_from="Aufträge")
+		self.set_picking_settings(start_from="Sales Orders")
 		item_code = self.make_stock_item("_Test Picking Order Twice")
 		self.receive(item_code, 5)
 		order = make_sales_order(item_code=item_code, qty=2, warehouse=WAREHOUSE)
@@ -393,7 +393,7 @@ class TestPickingActions(ERPNextTestSuite):
 		self.assertEqual(first, second)
 
 	def test_partial_note_keeps_whole_number_units(self):
-		self.set_picking_settings(start_from="Aufträge", partial_delivery="Verfügbare Menge liefern")
+		self.set_picking_settings(start_from="Sales Orders", partial_delivery="Deliver available quantity")
 		if not frappe.db.exists("UOM", "_Test Picking Karton"):
 			frappe.get_doc({"doctype": "UOM", "uom_name": "_Test Picking Karton", "must_be_whole_number": 1}).insert()
 		item_code = self.make_stock_item(

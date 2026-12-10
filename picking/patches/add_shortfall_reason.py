@@ -8,5 +8,5 @@ def execute():
 	create_custom_fields(CUSTOM_FIELDS)
 	settings = frappe.get_single("Picking Settings")
 	if not settings.shortfall_reasons:
-		settings.shortfall_reasons = "Nicht gefunden\nBeschädigt\nFehlender Bestand"
+		settings.shortfall_reasons = "Not found\nDamaged\nOut of stock"
 		settings.save()

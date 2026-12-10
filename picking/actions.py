@@ -3,10 +3,12 @@ from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
 from erpnext.utilities.transaction_base import get_whole_number_uoms
 from frappe import _
 from frappe.desk.form.assign_to import notify_assignment
-from frappe.utils import flt, now_datetime, sbool
+from frappe.utils import flt, get_fullname, now_datetime, sbool
 from frappe.utils.user import get_users_with_role
 
 from picking.api import (
+	CAPTURE_SCAN_ONLY,
+	PARTIAL_DELIVER_AVAILABLE,
 	StockPool,
 	get_batches,
 	get_cut_stock_qty,
@@ -45,7 +47,7 @@ def release_note(delivery_note: str, only_if_unpicked: bool = False):
 	note = lock_note(delivery_note)
 	user = frappe.session.user
 	if note.picking_user and note.picking_user != user:
-		frappe.throw(_("Nur {0} kann den Lieferschein freigeben.").format(note.picking_user))
+		frappe.throw(_("Only {0} can release the delivery note.").format(note.picking_user))
 	if not note.picking_user:
 		return
 	if sbool(only_if_unpicked) and any(line.has_item_scanned and line.picked_by == user for line in note.items):
@@ -57,7 +59,7 @@ def release_note(delivery_note: str, only_if_unpicked: bool = False):
 def scan(delivery_note: str, row: str, code: str, qty: float | None = None, serial_nos: list | None = None) -> dict:
 	"""Resolve a scanned code for a line without saving the line: serial number first,
 	then batch, then item code or barcode. An accepted scan is noted on the line, which
-	the capture mode "Nur Scan" requires before confirming."""
+	the capture mode "Scan only" requires before confirming."""
 	note = lock_claimed_note(delivery_note)
 	line = get_row(note, row)
 	result = resolve_code(line, code.strip(), flt(qty) or line.qty, parse_list(serial_nos))
@@ -86,9 +88,9 @@ def confirm_line(
 	item = get_item_flags(line.item_code)
 
 	if qty <= 0 or qty > line.qty:
-		frappe.throw(_("Die Menge muss zwischen 0 und {0} liegen.").format(line.qty))
-	if settings.capture_mode == "Nur Scan" and not line.scanned_at:
-		frappe.throw(_("Bitte die Position zuerst scannen."))
+		frappe.throw(_("The quantity must be between 0 and {0}.").format(line.qty))
+	if settings.capture_mode == CAPTURE_SCAN_ONLY and not line.scanned_at:
+		frappe.throw(_("Please scan the line first."))
 	is_shortfall = qty < line.qty
 	if is_shortfall:
 		check_shortfall_reason(shortfall_reason)
@@ -97,11 +99,11 @@ def confirm_line(
 	replacements = []
 	if item.has_serial_no:
 		if len(serial_nos) != stock_qty:
-			frappe.throw(_("Es werden {0} Seriennummern gebraucht.").format(stock_qty))
+			frappe.throw(_("{0} serial numbers are needed.").format(stock_qty))
 		problem, replacements = check_serials(line, serial_nos, stock_qty, settings.allow_serial_override)
 		throw_if(problem)
 	if item.has_batch_no:
-		throw_if(check_batch(line, batch_no, stock_qty) if batch_no else _("Bitte eine Charge erfassen."))
+		throw_if(check_batch(line, batch_no, stock_qty) if batch_no else _("Please capture a batch."))
 
 	ordered_qty = line.qty
 	frappe.db.savepoint("picking_confirm")
@@ -134,7 +136,7 @@ def remove_line(delivery_note: str, row: str, shortfall_reason: str | None = Non
 	note = lock_claimed_note(delivery_note)
 	line = get_row(note, row)
 	if len(note.items) == 1:
-		frappe.throw(_("Die letzte Position eines Lieferscheins kann nicht entfernt werden."))
+		frappe.throw(_("The last line of a delivery note cannot be removed."))
 	note.remove(line)
 	save_as_picker(note)
 	notify_shortfall(note, line, line.qty, 0, shortfall_reason)
@@ -163,11 +165,11 @@ def reset_line(delivery_note: str, row: str):
 @frappe.whitelist()
 def submit_note(delivery_note: str):
 	if not frappe.db.get_single_value("Picking Settings", "allow_submit"):
-		frappe.throw(_("Das Buchen in der Picking-App ist nicht freigegeben."))
+		frappe.throw(_("Submitting in the picking app is not enabled."))
 	note = lock_claimed_note(delivery_note)
 	non_stock_items = get_non_stock_items({line.item_code for line in note.items})
 	if not all(line.has_item_scanned or line.item_code in non_stock_items for line in note.items):
-		frappe.throw(_("Es sind noch nicht alle Positionen gepickt."))
+		frappe.throw(_("Not all lines are picked yet."))
 	note.picking_user = None
 	note.picking_started_at = None
 	note.flags.ignore_permissions = True
@@ -184,15 +186,15 @@ def create_note_from_order(sales_order: str, warehouse: str) -> str:
 	frappe.has_permission("Warehouse", "read", warehouse, throw=True)
 	# Two pickers starting the same order: the second waits here and then gets the first one's note.
 	frappe.db.get_value("Sales Order", sales_order, "name", for_update=True)
-	allow_partial = frappe.db.get_single_value("Picking Settings", "partial_delivery") == "Verfügbare Menge liefern"
+	allow_partial = frappe.db.get_single_value("Picking Settings", "partial_delivery") == PARTIAL_DELIVER_AVAILABLE
 	rows = get_order_rows(warehouse, get_draft_notes(warehouse), StockPool(warehouse), allow_partial)
 	order = next((row for row in rows if row["name"] == sales_order), None)
 	if not order:
-		frappe.throw(_("Auftrag {0} hat keine offenen Positionen im Lager {1}.").format(sales_order, warehouse))
+		frappe.throw(_("Sales order {0} has no open lines in warehouse {1}.").format(sales_order, warehouse))
 	if order["draft_note"]:
 		return order["draft_note"]
 	if order["status"] != "deliverable" and not (order["status"] == "partial" and allow_partial):
-		frappe.throw(_("Auftrag {0} ist nicht vollständig lieferbar.").format(sales_order))
+		frappe.throw(_("Sales order {0} cannot be delivered in full.").format(sales_order))
 
 	# The mapper checks "create" on its target; pickers get the note through this method only.
 	target = frappe.new_doc("Delivery Note")
@@ -228,14 +230,14 @@ def lock_note(name: str):
 	note.check_permission("read")
 	check_can_pick()
 	if note.docstatus != 0:
-		frappe.throw(_("Lieferschein {0} ist kein Entwurf mehr.").format(name))
+		frappe.throw(_("Delivery note {0} is no longer a draft.").format(name))
 	return note
 
 
 def check_can_pick():
 	"""Picking writes with elevated rights, so it needs the picker role or write access to Delivery Notes."""
 	if PICKER_ROLE not in frappe.get_roles() and not frappe.has_permission("Delivery Note", "write"):
-		frappe.throw(_("Zum Picken fehlt die Rolle {0}.").format(PICKER_ROLE), frappe.PermissionError)
+		frappe.throw(_("Picking needs the role {0}.").format(PICKER_ROLE), frappe.PermissionError)
 
 
 def lock_claimed_note(name: str):
@@ -244,7 +246,7 @@ def lock_claimed_note(name: str):
 	note = lock_note(name)
 	user = frappe.session.user
 	if note.picking_user and note.picking_user != user:
-		frappe.throw(_("Lieferschein {0} ist in Bearbeitung von {1}.").format(name, note.picking_user))
+		frappe.throw(_("Delivery note {0} is being picked by {1}.").format(name, note.picking_user))
 	if not note.picking_user:
 		set_claim(note, user)
 	return note
@@ -260,7 +262,7 @@ def set_claim(note, user: str | None):
 def get_row(note, row: str):
 	line = next((line for line in note.items if line.name == row), None)
 	if not line:
-		frappe.throw(_("Position {0} gehört nicht zu Lieferschein {1}.").format(row, note.name))
+		frappe.throw(_("Line {0} does not belong to delivery note {1}.").format(row, note.name))
 	return line
 
 
@@ -279,9 +281,9 @@ def parse_list(value) -> list:
 
 def check_shortfall_reason(reason: str | None):
 	if not reason:
-		frappe.throw(_("Bitte einen Grund für die Fehlmenge wählen."))
+		frappe.throw(_("Please select a reason for the shortfall."))
 	if reason not in get_shortfall_reasons():
-		frappe.throw(_("{0} ist kein eingestellter Grund für Fehlmengen.").format(reason))
+		frappe.throw(_("{0} is not a configured shortfall reason.").format(reason))
 
 
 def throw_if(problem: str | None):
@@ -296,15 +298,15 @@ def resolve_code(line, code: str, qty: float, serial_nos: list[str]) -> dict:
 	serial = find_serial(code) if item.has_serial_no else None
 	if serial:
 		if serial.serial_no in serial_nos:
-			return rejected(_("Seriennummer {0} ist schon erfasst.").format(serial.serial_no), "amber")
+			return rejected(_("Serial number {0} is already captured.").format(serial.serial_no), "amber")
 		allow_override = frappe.db.get_single_value("Picking Settings", "allow_serial_override")
 		problem, replacements = check_serials(line, [*serial_nos, serial.serial_no], stock_qty, allow_override)
 		if problem:
 			return rejected(problem)
 		replaced = next((old for old, new, _reservation in replacements if new == serial.name), None)
-		message = _("Seriennummer {0} erfasst.").format(serial.serial_no)
+		message = _("Serial number {0} captured.").format(serial.serial_no)
 		if replaced:
-			message = _("Seriennummer {0} ersetzt die reservierte {1}. Die alte wird beim Speichern frei.").format(
+			message = _("Serial number {0} replaces the reserved {1}. The old one is released on save.").format(
 				serial.serial_no, frappe.db.get_value("Serial No", replaced, "serial_no")
 			)
 		return accepted("serial", message, "amber" if replaced else "green", serial_no=serial.serial_no)
@@ -314,19 +316,19 @@ def resolve_code(line, code: str, qty: float, serial_nos: list[str]) -> dict:
 		problem = check_batch(line, batch.name, stock_qty)
 		if problem:
 			return rejected(problem)
-		message = _("Charge {0} erfasst.").format(batch.batch_id)
+		message = _("Batch {0} captured.").format(batch.batch_id)
 		return accepted("batch", message, "green", batch_no=batch.name, batch_id=batch.batch_id)
 
 	item_code = code if code == line.item_code else find_item_by_barcode(code)
 	if not item_code:
-		return rejected(_("Code {0} wurde nicht gefunden.").format(code))
+		return rejected(_("Code {0} was not found.").format(code))
 	if item_code != line.item_code:
-		return rejected(_("Code {0} gehört zu Artikel {1}, nicht zu dieser Position.").format(code, item_code))
+		return rejected(_("Code {0} belongs to item {1}, not to this line.").format(code, item_code))
 	if item.has_serial_no:
-		return rejected(_("Artikel erkannt. Bitte die Seriennummer scannen."), "amber")
+		return rejected(_("Item recognized. Please scan the serial number."), "amber")
 	if item.has_batch_no:
-		return rejected(_("Artikel erkannt. Bitte die Charge scannen."), "amber")
-	return accepted("item", _("Artikel erkannt."), "green")
+		return rejected(_("Item recognized. Please scan the batch."), "amber")
+	return accepted("item", _("Item recognized."), "green")
 
 
 def accepted(kind: str, message: str, theme: str, **values) -> dict:
@@ -360,9 +362,9 @@ def check_serials(line, serial_nos: list[str], stock_qty: float, allow_override)
 	Stock Reservation Entry) for each free serial that takes the place of one reserved
 	for the line's own order."""
 	if len(serial_nos) > stock_qty:
-		return _("Es werden nur {0} Seriennummern gebraucht.").format(stock_qty), []
+		return _("Only {0} serial numbers are needed.").format(stock_qty), []
 	if len(set(serial_nos)) != len(serial_nos):
-		return _("Eine Seriennummer ist doppelt erfasst."), []
+		return _("A serial number is captured twice."), []
 
 	serials = {
 		serial.serial_no: serial
@@ -380,18 +382,18 @@ def check_serials(line, serial_nos: list[str], stock_qty: float, allow_override)
 	for serial_no in serial_nos:
 		serial = serials.get(serial_no)
 		if not serial:
-			return _("Seriennummer {0} gibt es nicht.").format(serial_no), []
+			return _("Serial number {0} does not exist.").format(serial_no), []
 		if serial.item_code != line.item_code:
-			return _("Seriennummer {0} gehört zu Artikel {1}.").format(serial_no, serial.item_code), []
+			return _("Serial number {0} belongs to item {1}.").format(serial_no, serial.item_code), []
 		if serial.warehouse != line.warehouse or serial.status != "Active":
-			return _("Seriennummer {0} liegt nicht im Lager {1}.").format(serial_no, line.warehouse), []
+			return _("Serial number {0} is not in warehouse {1}.").format(serial_no, line.warehouse), []
 		if taken_on.get(serial_no):
-			return _("Seriennummer {0} ist schon auf Lieferschein {1} erfasst.").format(
+			return _("Serial number {0} is already captured on delivery note {1}.").format(
 				serial_no, taken_on[serial_no]
 			), []
 		reservation = reservation_by_serial.get(serial.name)
 		if reservation and reservation.voucher_no != line.against_sales_order:
-			return _("Seriennummer {0} ist für Auftrag {1} reserviert.").format(
+			return _("Serial number {0} is reserved for sales order {1}.").format(
 				serial_no, reservation.voucher_no
 			), []
 		if not reservation:
@@ -406,7 +408,7 @@ def check_serials(line, serial_nos: list[str], stock_qty: float, allow_override)
 		return None, []
 	if not allow_override:
 		reserved = ", ".join(frappe.db.get_value("Serial No", entry.serial_no, "serial_no") for entry in open_own)
-		return _("Für Auftrag {0} sind reserviert: {1}. Bitte diese erfassen.").format(
+		return _("Reserved for sales order {0}: {1}. Please capture these.").format(
 			line.against_sales_order, reserved
 		), []
 	replacing = unreserved[len(unreserved) - replace_count :]
@@ -416,19 +418,19 @@ def check_serials(line, serial_nos: list[str], stock_qty: float, allow_override)
 def check_batch(line, batch_no: str, stock_qty: float) -> str | None:
 	batch = frappe.db.get_value("Batch", batch_no, ["batch_id", "item", "disabled"], as_dict=True)
 	if not batch:
-		return _("Charge {0} gibt es nicht.").format(batch_no)
+		return _("Batch {0} does not exist.").format(batch_no)
 	if batch.item != line.item_code:
-		return _("Charge {0} gehört zu Artikel {1}.").format(batch.batch_id, batch.item)
+		return _("Batch {0} belongs to item {1}.").format(batch.batch_id, batch.item)
 	if batch.disabled:
-		return _("Charge {0} ist deaktiviert.").format(batch.batch_id)
+		return _("Batch {0} is disabled.").format(batch.batch_id)
 
 	batches = get_batches(line, get_reserved_entries(line.warehouse, line.item_code))
 	own = [found["name"] for found in batches if found["reserved_for_own"]]
 	if own and batch_no not in own:
-		return _("Für Auftrag {0} ist eine andere Charge reserviert.").format(line.against_sales_order)
+		return _("Another batch is reserved for sales order {0}.").format(line.against_sales_order)
 	free = next((found["free_qty"] for found in batches if found["name"] == batch_no), 0)
 	if free < stock_qty:
-		return _("Von Charge {0} sind nur {1} frei.").format(batch.batch_id, free)
+		return _("Only {1} of batch {0} are free.").format(batch.batch_id, free)
 	return None
 
 
@@ -457,9 +459,9 @@ def notify_shortfall(note, line, ordered_qty: float, picked_qty: float, reason: 
 	if not recipients:
 		return
 
-	order = _(", Auftrag {0}").format(line.against_sales_order) if line.against_sales_order else ""
+	order = _(", sales order {0}").format(line.against_sales_order) if line.against_sales_order else ""
 	description = _(
-		"Fehlmenge beim Picking: {0} ({1}) im Lager {2}, {3} von {4} {5} gepickt. Grund: {9}. Lieferschein {6}{7}, gepickt von {8}."
+		"Shortfall while picking: {0} ({1}) in warehouse {2}, {3} of {4} {5} picked. Reason: {6}. Delivery note {7}{8}, picked by {9}."
 	).format(
 		line.item_code,
 		line.item_name,
@@ -467,10 +469,10 @@ def notify_shortfall(note, line, ordered_qty: float, picked_qty: float, reason: 
 		picked_qty,
 		ordered_qty,
 		line.uom,
+		reason,
 		note.name,
 		order,
-		frappe.session.user,
-		reason,
+		get_fullname(frappe.session.user),
 	)
 	for user in recipients:
 		frappe.get_doc(

@@ -1,6 +1,7 @@
 import { ref, computed, nextTick, watch } from "vue"
 import { call } from "frappe-ui"
 import { itemIdentity, returnTo } from "@app/lib/picking.js"
+import { __, loadTranslations } from "@app/lib/i18n.js"
 
 const SCAN_INPUT_ID = "pick-scan"
 
@@ -16,6 +17,7 @@ function errorText(error) {
 // Codes are checked and lines saved on the server (picking.actions). This script keeps what
 // the picker captured until it is confirmed.
 export default function setup({ route, router, pickLine }) {
+	loadTranslations()
 	const noteName = route.params.name
 	const rowName = route.params.row
 
@@ -34,7 +36,7 @@ export default function setup({ route, router, pickLine }) {
 	const pickQty = ref(0)
 
 	const ownOrder = computed(() => line.value?.sales_order || "")
-	const scanOnly = computed(() => line.value?.capture_mode === "Nur Scan")
+	const scanOnly = computed(() => line.value?.capture_mode === "Scan only")
 	// The number input may hand over a string; clamp to 0 … full quantity.
 	const pickedQty = computed(() => Math.min(Math.max(Number(pickQty.value) || 0, 0), line.value?.qty || 0))
 	const pickedStockQty = computed(() => (line.value ? pickedQty.value * line.value.conversion_factor : 0))
@@ -50,7 +52,11 @@ export default function setup({ route, router, pickLine }) {
 		const typed = Number(pickQty.value)
 		if (Number.isNaN(typed) || typed < 0 || typed > line.value.qty) {
 			showMessage(
-				`Menge ${pickQty.value} ist ungültig (höchstens ${line.value.qty} ${line.value.uom}) und wurde zurückgesetzt. Bitte ins Scanfeld scannen.`,
+				__("Quantity {0} is not valid (at most {1} {2}) and was reset. Please scan into the scan field.", [
+					pickQty.value,
+					line.value.qty,
+					line.value.uom,
+				]),
 				"amber",
 			)
 			pickQty.value = line.value.qty
@@ -69,7 +75,7 @@ export default function setup({ route, router, pickLine }) {
 	}
 
 	const shortfallReasons = computed(() => [
-		{ label: "Grund wählen …", value: "" },
+		{ label: __("Select a reason …"), value: "" },
 		...(line.value?.shortfall_reasons || []).map((reason) => ({ label: reason, value: reason })),
 	])
 
@@ -94,8 +100,8 @@ export default function setup({ route, router, pickLine }) {
 				serials.value.includes(serial.serial_no) && serial.reserved_for && serial.reserved_for !== ownOrder.value,
 		)
 		if (!foreign.length) return
-		const list = foreign.map((serial) => `${serial.serial_no} (Auftrag ${serial.reserved_for})`).join(", ")
-		showMessage(`Reserviert für einen anderen Auftrag: ${list}. Bitte entfernen und neu erfassen.`, "red")
+		const list = foreign.map((serial) => __("{0} (sales order {1})", [serial.serial_no, serial.reserved_for])).join(", ")
+		showMessage(__("Reserved for another sales order: {0}. Please remove and capture again.", [list]), "red")
 	}
 
 	// A scanned or chosen code: the server resolves it (serial number, batch, item code or EAN)
@@ -103,7 +109,7 @@ export default function setup({ route, router, pickLine }) {
 	async function captureCode(code) {
 		// Scanners can read a code twice: ignore scans while one is checked or the line is saved.
 		if (scanning.value || saving.value) {
-			showMessage("Bitte warten, der letzte Scan wird noch geprüft.", "amber")
+			showMessage(__("Please wait, the last scan is still being checked."), "amber")
 			return
 		}
 		scanning.value = true
@@ -154,20 +160,22 @@ export default function setup({ route, router, pickLine }) {
 			const own = choices.filter((serial) => serial.reserved_for)
 			const free = choices.filter((serial) => !serial.reserved_for)
 			return [
-				...own.map((serial) => ({ label: `${serial.serial_no} · reserviert`, value: serial.serial_no })),
+				...own.map((serial) => ({ label: __("{0} · reserved", [serial.serial_no]), value: serial.serial_no })),
 				...free.map((serial) => ({ label: serial.serial_no, value: serial.serial_no })),
 			]
 		}
 		const own = line.value.batches.filter((found) => found.reserved_for_own)
 		const batches = own.length ? own : line.value.batches.filter((found) => found.free_qty > 0)
 		return batches.map((found) => ({
-			label: found.reserved_for_own ? `${found.batch_id} · reserviert` : `${found.batch_id} · ${found.free_qty} frei`,
+			label: found.reserved_for_own
+				? __("{0} · reserved", [found.batch_id])
+				: __("{0} · {1} free", [found.batch_id, found.free_qty]),
 			value: found.batch_id,
 		}))
 	})
 
 	const choicePlaceholder = computed(() =>
-		line.value?.has_serial_no ? "oder Seriennummer auswählen …" : "oder Charge auswählen …",
+		line.value?.has_serial_no ? __("or select a serial number …") : __("or select a batch …"),
 	)
 
 	// A choice from the dropdown counts like a scan of that serial number or batch.
@@ -185,13 +193,13 @@ export default function setup({ route, router, pickLine }) {
 
 	// Removing the line and a shortfall of more than half the quantity are confirmed in a dialog.
 	const isLargeShortfall = computed(() => Boolean(line.value) && pickedQty.value < line.value.qty / 2)
-	const checkTitle = computed(() => (pickedQty.value === 0 ? "Position entfernen?" : "Große Fehlmenge?"))
+	const checkTitle = computed(() => (pickedQty.value === 0 ? __("Remove line?") : __("Large shortfall?")))
 	const checkMessage = computed(() => {
 		if (!line.value) return ""
 		if (pickedQty.value === 0) {
-			return "Die Position wird aus dem Lieferschein entfernt und die Fehlmenge gemeldet."
+			return __("The line is removed from the delivery note and the shortfall is reported.")
 		}
-		return `Nur ${pickedQty.value} von ${line.value.qty} ${line.value.uom} gepickt. Stimmt die Menge?`
+		return __("Only {0} of {1} {2} picked. Is the quantity right?", [pickedQty.value, line.value.qty, line.value.uom])
 	})
 
 	function confirmPicked() {
@@ -238,7 +246,7 @@ export default function setup({ route, router, pickLine }) {
 		try {
 			await call("picking.actions.reset_line", { delivery_note: noteName, row: rowName })
 			await pickLine.reload()
-			showMessage("Pick zurückgesetzt. Die Position kann neu gepickt werden.", "green")
+			showMessage(__("Pick reset. The line can be picked again."), "green")
 		} catch (error) {
 			showMessage(errorText(error), "red")
 		} finally {
@@ -251,24 +259,29 @@ export default function setup({ route, router, pickLine }) {
 	}
 
 	const scanPlaceholder = computed(() => {
-		if (line.value?.has_serial_no) return "Seriennummer scannen oder eingeben"
-		if (line.value?.has_batch_no) return "Charge scannen oder eingeben"
-		return "Artikelcode oder EAN scannen"
+		if (line.value?.has_serial_no) return __("Scan or enter a serial number")
+		if (line.value?.has_batch_no) return __("Scan or enter a batch")
+		return __("Scan item code or EAN")
 	})
 	const serialRows = computed(() => serials.value.map((serial_no) => ({ serial_no })))
-	const serialProgress = computed(() => `Seriennummern ${serials.value.length} von ${neededSerials.value}`)
-	const batchLabel = computed(() => (batch.value ? `Charge ${batch.value.batch_id}` : "Noch keine Charge erfasst"))
-	const qtyOfLabel = computed(() => (line.value ? `von ${line.value.qty} ${line.value.uom}` : ""))
+	const serialProgress = computed(() => __("Serial numbers {0} of {1}", [serials.value.length, neededSerials.value]))
+	const batchLabel = computed(() => (batch.value ? __("Batch {0}", [batch.value.batch_id]) : __("No batch captured yet")))
+	const qtyOfLabel = computed(() => (line.value ? __("of {0} {1}", [line.value.qty, line.value.uom]) : ""))
 	const confirmLabel = computed(() => {
-		if (pickedQty.value === 0) return "Position entfernen"
-		return isShortfall.value ? "Gepickt (Fehlmenge)" : "Gepickt"
+		if (pickedQty.value === 0) return __("Remove line")
+		return isShortfall.value ? __("Picked (shortfall)") : __("Picked")
 	})
 	const shortfallHint = computed(() => {
 		if (!isShortfall.value) return ""
-		if (pickedQty.value === 0) return "Nichts gepickt: Die Position wird aus dem Lieferschein entfernt und gemeldet."
+		if (pickedQty.value === 0) return __("Nothing picked: the line is removed from the delivery note and reported.")
 		const missing = line.value.qty - pickedQty.value
-		const rest = ownOrder.value ? " Der Rest bleibt im Auftrag offen." : ""
-		return `Fehlmenge ${missing} ${line.value.uom}: Der Lieferschein wird auf ${pickedQty.value} gekürzt und die Fehlmenge gemeldet.${rest}`
+		const rest = ownOrder.value ? " " + __("The rest stays open in the sales order.") : ""
+		const cut = __("Shortfall {0} {1}: the delivery note is cut to {2} and the shortfall is reported.", [
+			missing,
+			line.value.uom,
+			pickedQty.value,
+		])
+		return cut + rest
 	})
 	const identity = computed(() => (line.value ? itemIdentity(line.value) : ""))
 	const lineMeta = computed(() => {
@@ -276,9 +289,9 @@ export default function setup({ route, router, pickLine }) {
 		const order = ownOrder.value ? ` · ${ownOrder.value}` : ""
 		return `${noteName}${order} · ${line.value.warehouse}`
 	})
-	const messageTitle = computed(() => ({ green: "Erfasst", amber: "Hinweis", red: "Nicht möglich" })[message.value.theme] || "")
+	const messageTitle = computed(() => ({ green: __("Captured"), amber: __("Please note"), red: __("Not possible") })[message.value.theme] || "")
 	const resetMessage =
-		"Die Position wird wieder auf „nicht gepickt“ gesetzt. Erfasste Seriennummern und Charge werden geleert."
+		__("The line is set back to “not picked”. Captured serial numbers and batch are cleared.")
 
 	// Runs last: it uses the helpers above, and the data source is already loaded at setup.
 	watch(
@@ -297,6 +310,7 @@ export default function setup({ route, router, pickLine }) {
 	)
 
 	return {
+		__,
 		scanInputId: SCAN_INPUT_ID,
 		line,
 		scanCode,

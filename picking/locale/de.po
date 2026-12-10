@@ -1,0 +1,806 @@
+# German translations for Picking.
+# Copyright (C) 2026 alyf-markus
+# This file is distributed under the same license as the Picking project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Picking VERSION\n"
+"Report-Msgid-Bugs-To: 313874067+alyf-markus@users.noreply.github.com\n"
+"POT-Creation-Date: 2026-12-10 15:27+0053\n"
+"PO-Revision-Date: 2026-12-10 15:26+0053\n"
+"Last-Translator: 313874067+alyf-markus@users.noreply.github.com\n"
+"Language: de\n"
+"Language-Team: 313874067+alyf-markus@users.noreply.github.com\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: picking/actions.py:462
+#, python-brace-format
+msgid ", sales order {0}"
+msgstr ", Auftrag {0}"
+
+#: studio/picking/studio_page/picking/picking.js:187
+msgid "1 item missing"
+msgstr "1 Artikel fehlt"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:7
+msgid "A delivery note that is ready to ship can be submitted on the delivery note page."
+msgstr "Ist ein Lieferschein versandbereit, kann er auf der Lieferschein-Seite gebucht werden."
+
+#: picking/actions.py:367
+msgid "A serial number is captured twice."
+msgstr "Eine Seriennummer ist doppelt erfasst."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:6
+msgid "All lines are picked."
+msgstr "Alle Positionen sind gepickt."
+
+#: studio/picking/studio_page/picking/picking.js:127
+#, python-brace-format
+msgid "All {0}"
+msgstr "Alle {0}"
+
+#: picking/actions.py:430
+#, python-brace-format
+msgid "Another batch is reserved for sales order {0}."
+msgstr "Für Auftrag {0} ist eine andere Charge reserviert."
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:9
+msgid "Applies to hard reservations from ERPNext: a newly captured serial number replaces the reserved one; the old one is released."
+msgstr "Gilt für harte Reservierungen aus ERPNext: Eine neu erfasste Seriennummer ersetzt die reservierte; die alte wird frei."
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:18
+#: studio/picking/studio_page/lieferschein/lieferschein.json:10
+#: studio/picking/studio_page/lieferschein/lieferschein.json:13
+#: studio/picking/studio_page/position/position.json:8
+#: studio/picking/studio_page/position/position.json:10
+#: studio/picking/studio_page/position/position.json:13
+msgid "Back"
+msgstr "Zurück"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:75
+msgid "Batch needed"
+msgstr "Charge nötig"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:75
+#: studio/picking/studio_page/position/position.js:268
+#, python-brace-format
+msgid "Batch {0}"
+msgstr "Charge {0}"
+
+#: picking/actions.py:423
+#, python-brace-format
+msgid "Batch {0} belongs to item {1}."
+msgstr "Charge {0} gehört zu Artikel {1}."
+
+#: picking/actions.py:319
+#, python-brace-format
+msgid "Batch {0} captured."
+msgstr "Charge {0} erfasst."
+
+#: picking/actions.py:421
+#, python-brace-format
+msgid "Batch {0} does not exist."
+msgstr "Charge {0} gibt es nicht."
+
+#: picking/actions.py:425
+#, python-brace-format
+msgid "Batch {0} is disabled."
+msgstr "Charge {0} ist deaktiviert."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:38
+#, python-brace-format
+msgid "Being picked by {0} since {1}. Opened read-only."
+msgstr "In Bearbeitung von {0} seit {1}. Nur lesend geöffnet."
+
+#. Label of the capture_mode (Select) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:39
+msgid "Capture Mode"
+msgstr "Erfassung"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:6
+msgid "Capture mode"
+msgstr "Erfassung"
+
+#: studio/picking/studio_page/position/position.js:292
+msgid "Captured"
+msgstr "Erfasst"
+
+#: picking/actions.py:326
+#, python-brace-format
+msgid "Code {0} belongs to item {1}, not to this line."
+msgstr "Code {0} gehört zu Artikel {1}, nicht zu dieser Position."
+
+#: picking/actions.py:324
+#, python-brace-format
+msgid "Code {0} was not found."
+msgstr "Code {0} wurde nicht gefunden."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:8
+msgid "Complete delivery"
+msgstr "Lieferung abschließen"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:11
+msgid "Complete delivery?"
+msgstr "Lieferung abschließen?"
+
+#: studio/picking/studio_page/position/position.json:12
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: studio/picking/studio_page/picking/picking.js:200
+#, python-brace-format
+msgid "DN {0}"
+msgstr "LS {0}"
+
+#. Option for the 'Partial Delivery' (Select) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:33
+#: studio/picking/studio_page/einstellungen/einstellungen.js:45
+msgid "Deliver available quantity"
+msgstr "Verfügbare Menge liefern"
+
+#: studio/picking/studio_page/picking/picking.js:24
+msgid "Deliverable"
+msgstr "Lieferbar"
+
+#: studio/picking/studio_page/picking/picking.js:90
+msgid "Delivery Note"
+msgstr "Lieferschein"
+
+#. Option for the 'Start Picking From' (Select) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:25
+#: studio/picking/studio_page/einstellungen/einstellungen.js:40
+msgid "Delivery Notes"
+msgstr "Lieferscheine"
+
+#: picking/actions.py:249
+#, python-brace-format
+msgid "Delivery note {0} is being picked by {1}."
+msgstr "Lieferschein {0} ist in Bearbeitung von {1}."
+
+#: picking/actions.py:233
+#, python-brace-format
+msgid "Delivery note {0} is no longer a draft."
+msgstr "Lieferschein {0} ist kein Entwurf mehr."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:102
+#, python-brace-format
+msgid "Delivery note {0} submitted"
+msgstr "Lieferschein {0} gebucht"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:90
+#, python-brace-format
+msgid "Delivery note {0} will be submitted. This books the stock out; only cancelling it in the desk undoes that."
+msgstr "Lieferschein {0} wird gebucht. Der Bestand wird dabei abgebucht; das lässt sich nur durch Stornieren im Desk rückgängig machen."
+
+#. Description of the 'Report Shortfalls to Role' (Link) field in DocType
+#. 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:66
+#: studio/picking/studio_page/einstellungen/einstellungen.json:14
+msgid "Every enabled user with this role gets a ToDo."
+msgstr "Jeder aktive Benutzer mit dieser Rolle bekommt ein ToDo."
+
+#. Option for the 'Partial Delivery' (Select) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:33
+#: studio/picking/studio_page/einstellungen/einstellungen.js:44
+msgid "Fully deliverable only"
+msgstr "Nur voll lieferbare"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:12
+msgid "Gets a ToDo with a notification for every shortfall."
+msgstr "Bekommt bei jeder Fehlmenge ein ToDo mit Benachrichtigung."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:3
+#: studio/picking/studio_page/picking/picking.js:27
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+#: picking/actions.py:331
+msgid "Item recognized."
+msgstr "Artikel erkannt."
+
+#: picking/actions.py:330
+msgid "Item recognized. Please scan the batch."
+msgstr "Artikel erkannt. Bitte die Charge scannen."
+
+#: picking/actions.py:328
+msgid "Item recognized. Please scan the serial number."
+msgstr "Artikel erkannt. Bitte die Seriennummer scannen."
+
+#: studio/picking/studio_page/position/position.js:196
+msgid "Large shortfall?"
+msgstr "Große Fehlmenge?"
+
+#: picking/actions.py:265
+#, python-brace-format
+msgid "Line {0} does not belong to delivery note {1}."
+msgstr "Position {0} gehört nicht zu Lieferschein {1}."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:1
+#: studio/picking/studio_page/picking/picking.json:3
+#: studio/picking/studio_page/position/position.json:1
+msgid "Loading failed"
+msgstr "Laden fehlgeschlagen"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:28
+msgid "Loading …"
+msgstr "Lädt …"
+
+#: studio/picking/studio_page/position/position.js:268
+msgid "No batch captured yet"
+msgstr "Noch keine Charge erfasst"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:5
+msgid "No delivery note given."
+msgstr "Kein Lieferschein angegeben."
+
+#: studio/picking/studio_page/picking/picking.js:91
+msgid "No delivery notes"
+msgstr "Keine Lieferscheine"
+
+#: studio/picking/studio_page/picking/picking.js:91
+msgid "No sales orders"
+msgstr "Keine Aufträge"
+
+#: studio/picking/studio_page/position/position.json:6
+msgid "No serial number captured yet"
+msgstr "Noch keine Seriennummer erfasst"
+
+#: studio/picking/studio_page/position/position.json:5
+msgid "None available"
+msgstr "Keine verfügbar"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:69
+msgid "Not a stock item, delivered without picking"
+msgstr "Kein Lagerartikel, wird ohne Picken geliefert"
+
+#: picking/actions.py:172
+msgid "Not all lines are picked yet."
+msgstr "Es sind noch nicht alle Positionen gepickt."
+
+#: studio/picking/studio_page/picking/picking.js:26
+msgid "Not deliverable"
+msgstr "Nicht lieferbar"
+
+#: studio/picking/studio_page/picking/picking.js:131
+#, python-brace-format
+msgid "Not pickable {0}"
+msgstr "Nicht pickbar {0}"
+
+#: studio/picking/studio_page/position/position.js:292
+msgid "Not possible"
+msgstr "Nicht möglich"
+
+#: studio/picking/studio_page/position/position.js:276
+msgid "Nothing picked: the line is removed from the delivery note and reported."
+msgstr "Nichts gepickt: Die Position wird aus dem Lieferschein entfernt und gemeldet."
+
+#. Description of the 'Shortfall Reasons' (Small Text) field in DocType
+#. 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:74
+#: studio/picking/studio_page/einstellungen/einstellungen.json:16
+msgid "One reason per line. A shortfall needs one of them."
+msgstr "Ein Grund pro Zeile. Bei einer Fehlmenge muss einer davon gewählt werden."
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:4
+msgid "Only applies when picking starts from sales orders."
+msgstr "Gilt nur, wenn das Picking mit Aufträgen startet."
+
+#: picking/actions.py:50
+#, python-brace-format
+msgid "Only {0} can release the delivery note."
+msgstr "Nur {0} kann den Lieferschein freigeben."
+
+#: studio/picking/studio_page/position/position.js:202
+#, python-brace-format
+msgid "Only {0} of {1} {2} picked. Is the quantity right?"
+msgstr "Nur {0} von {1} {2} gepickt. Stimmt die Menge?"
+
+#: picking/actions.py:365
+#, python-brace-format
+msgid "Only {0} serial numbers are needed."
+msgstr "Es werden nur {0} Seriennummern gebraucht."
+
+#: picking/actions.py:433
+#, python-brace-format
+msgid "Only {1} of batch {0} are free."
+msgstr "Von Charge {0} sind nur {1} frei."
+
+#: studio/picking/studio_page/picking/picking.js:29
+msgid "Order on hold"
+msgstr "Auftrag gesperrt"
+
+#: studio/picking/studio_page/picking/picking.js:155
+msgid "Overdue"
+msgstr "Überfällig"
+
+#. Label of the partial_delivery (Select) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:32
+msgid "Partial Delivery"
+msgstr "Teillieferung"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:5
+msgid "Partial delivery"
+msgstr "Teillieferung"
+
+#: studio/picking/studio_page/picking/picking.js:25
+msgid "Partly deliverable"
+msgstr "Teilweise lieferbar"
+
+#: studio/picking/studio_page/position/position.js:249
+msgid "Pick reset. The line can be picked again."
+msgstr "Pick zurückgesetzt. Die Position kann neu gepickt werden."
+
+#: studio/picking/studio_page/picking/picking.js:128
+#, python-brace-format
+msgid "Pickable {0}"
+msgstr "Pickbar {0}"
+
+#: studio/picking/studio_page/picking/picking.json:5
+#: studio/picking/studio_page/position/position.js:272
+msgid "Picked"
+msgstr "Gepickt"
+
+#: studio/picking/studio_page/position/position.js:272
+msgid "Picked (shortfall)"
+msgstr "Gepickt (Fehlmenge)"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:2
+msgid "Picking"
+msgstr "Picking"
+
+#. Name of a DocType
+#: picking/picking/doctype/picking_settings/picking_settings.json:89
+msgid "Picking Settings"
+msgstr "Picking-Einstellungen"
+
+#: picking/actions.py:240
+#, python-brace-format
+msgid "Picking needs the role {0}."
+msgstr "Zum Picken fehlt die Rolle {0}."
+
+#: studio/picking/studio_page/picking/picking.js:89
+msgid "Picking · Delivery Notes"
+msgstr "Picking · Lieferscheine"
+
+#: studio/picking/studio_page/picking/picking.js:89
+msgid "Picking · Sales Orders"
+msgstr "Picking · Aufträge"
+
+#: picking/actions.py:106
+msgid "Please capture a batch."
+msgstr "Bitte eine Charge erfassen."
+
+#: studio/picking/studio_page/position/position.js:292
+msgid "Please note"
+msgstr "Hinweis"
+
+#: picking/actions.py:93
+msgid "Please scan the line first."
+msgstr "Bitte die Position zuerst scannen."
+
+#: picking/actions.py:284
+msgid "Please select a reason for the shortfall."
+msgstr "Bitte einen Grund für die Fehlmenge wählen."
+
+#: studio/picking/studio_page/position/position.js:112
+msgid "Please wait, the last scan is still being checked."
+msgstr "Bitte warten, der letzte Scan wird noch geprüft."
+
+#: studio/picking/studio_page/position/position.js:55
+#, python-brace-format
+msgid "Quantity {0} is not valid (at most {1} {2}) and was reset. Please scan into the scan field."
+msgstr "Menge {0} ist ungültig (höchstens {1} {2}) und wurde zurückgesetzt. Bitte ins Scanfeld scannen."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:7
+#: studio/picking/studio_page/picking/picking.js:28
+msgid "Ready to ship"
+msgstr "Versandbereit"
+
+#: studio/picking/studio_page/picking/picking.js:129
+#, python-brace-format
+msgid "Ready to ship {0}"
+msgstr "Versandbereit {0}"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:54
+#, python-brace-format
+msgid "Ready to ship · {0}"
+msgstr "Versandbereit · {0}"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:2
+#: studio/picking/studio_page/picking/picking.json:4
+#: studio/picking/studio_page/position/position.json:2
+msgid "Reload"
+msgstr "Neu laden"
+
+#: studio/picking/studio_page/position/position.js:271
+msgid "Remove line"
+msgstr "Position entfernen"
+
+#: studio/picking/studio_page/position/position.js:196
+msgid "Remove line?"
+msgstr "Position entfernen?"
+
+#. Label of the shortfall_role (Link) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:69
+msgid "Report Shortfalls to Role"
+msgstr "Fehlmengen melden an (Rolle)"
+
+#. Label of the shortfall_user (Link) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:62
+msgid "Report Shortfalls to User"
+msgstr "Fehlmengen melden an (Person)"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:15
+msgid "Report to role"
+msgstr "Melden an (Rolle)"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:13
+msgid "Report to user"
+msgstr "Melden an (Person)"
+
+#. Label of the allow_serial_override (Check) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:52
+msgid "Reserved Serial Numbers Can Be Replaced"
+msgstr "Reservierte Seriennummern überschreibbar"
+
+#: studio/picking/studio_page/position/position.js:104
+#, python-brace-format
+msgid "Reserved for another sales order: {0}. Please remove and capture again."
+msgstr "Reserviert für einen anderen Auftrag: {0}. Bitte entfernen und neu erfassen."
+
+#: picking/actions.py:411
+#, python-brace-format
+msgid "Reserved for sales order {0}: {1}. Please capture these."
+msgstr "Für Auftrag {0} sind reserviert: {1}. Bitte diese erfassen."
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:10
+msgid "Reserved serial numbers can be replaced"
+msgstr "Reservierte Seriennummern überschreibbar"
+
+#: studio/picking/studio_page/position/position.json:9
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: studio/picking/studio_page/position/position.json:7
+msgid "Reset pick"
+msgstr "Pick zurücksetzen"
+
+#: studio/picking/studio_page/position/position.json:11
+msgid "Reset pick?"
+msgstr "Pick zurücksetzen?"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:72
+#, python-brace-format
+msgid "SN {0}"
+msgstr "SN {0}"
+
+#: studio/picking/studio_page/picking/picking.js:90
+msgid "Sales Order"
+msgstr "Auftrag"
+
+#. Option for the 'Start Picking From' (Select) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:25
+#: studio/picking/studio_page/einstellungen/einstellungen.js:41
+msgid "Sales Orders"
+msgstr "Aufträge"
+
+#: picking/actions.py:197
+#, python-brace-format
+msgid "Sales order {0} cannot be delivered in full."
+msgstr "Auftrag {0} ist nicht vollständig lieferbar."
+
+#: picking/actions.py:193
+#, python-brace-format
+msgid "Sales order {0} has no open lines in warehouse {1}."
+msgstr "Auftrag {0} hat keine offenen Positionen im Lager {1}."
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:19
+msgid "Save"
+msgstr "Speichern"
+
+#: studio/picking/studio_page/position/position.js:264
+msgid "Scan item code or EAN"
+msgstr "Artikelcode oder EAN scannen"
+
+#. Option for the 'Capture Mode' (Select) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:40
+#: studio/picking/studio_page/einstellungen/einstellungen.js:49
+msgid "Scan only"
+msgstr "Nur Scan"
+
+#: studio/picking/studio_page/position/position.js:263
+msgid "Scan or enter a batch"
+msgstr "Charge scannen oder eingeben"
+
+#: studio/picking/studio_page/position/position.js:262
+msgid "Scan or enter a serial number"
+msgstr "Seriennummer scannen oder eingeben"
+
+#. Option for the 'Capture Mode' (Select) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:40
+#: studio/picking/studio_page/einstellungen/einstellungen.js:48
+msgid "Scan or select"
+msgstr "Scan oder Auswahl"
+
+#: studio/picking/studio_page/position/position.js:78
+msgid "Select a reason …"
+msgstr "Grund wählen …"
+
+#: studio/picking/studio_page/picking/picking.json:1
+msgid "Select company"
+msgstr "Company wählen"
+
+#: studio/picking/studio_page/picking/picking.json:2
+msgid "Select warehouse"
+msgstr "Lager wählen"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:72
+msgid "Serial number needed"
+msgstr "Seriennummer nötig"
+
+#: picking/actions.py:387
+#, python-brace-format
+msgid "Serial number {0} belongs to item {1}."
+msgstr "Seriennummer {0} gehört zu Artikel {1}."
+
+#: picking/actions.py:307
+#, python-brace-format
+msgid "Serial number {0} captured."
+msgstr "Seriennummer {0} erfasst."
+
+#: picking/actions.py:385
+#, python-brace-format
+msgid "Serial number {0} does not exist."
+msgstr "Seriennummer {0} gibt es nicht."
+
+#: picking/actions.py:391
+#, python-brace-format
+msgid "Serial number {0} is already captured on delivery note {1}."
+msgstr "Seriennummer {0} ist schon auf Lieferschein {1} erfasst."
+
+#: picking/actions.py:301
+#, python-brace-format
+msgid "Serial number {0} is already captured."
+msgstr "Seriennummer {0} ist schon erfasst."
+
+#: picking/actions.py:389
+#, python-brace-format
+msgid "Serial number {0} is not in warehouse {1}."
+msgstr "Seriennummer {0} liegt nicht im Lager {1}."
+
+#: picking/actions.py:396
+#, python-brace-format
+msgid "Serial number {0} is reserved for sales order {1}."
+msgstr "Seriennummer {0} ist für Auftrag {1} reserviert."
+
+#: picking/actions.py:309
+#, python-brace-format
+msgid "Serial number {0} replaces the reserved {1}. The old one is released on save."
+msgstr "Seriennummer {0} ersetzt die reservierte {1}. Die alte wird beim Speichern frei."
+
+#: studio/picking/studio_page/position/position.js:267
+#, python-brace-format
+msgid "Serial numbers {0} of {1}"
+msgstr "Seriennummern {0} von {1}"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:1
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.js:64
+msgid "Settings saved"
+msgstr "Einstellungen gespeichert"
+
+#: studio/picking/studio_page/position/position.json:3
+msgid "Shortfall"
+msgstr "Fehlmenge"
+
+#. Label of the shortfall_reasons (Small Text) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:78
+msgid "Shortfall Reasons"
+msgstr "Gründe für Fehlmengen"
+
+#: studio/picking/studio_page/position/position.json:4
+msgid "Shortfall reason"
+msgstr "Grund der Fehlmenge"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:17
+msgid "Shortfall reasons"
+msgstr "Gründe für Fehlmengen"
+
+#: picking/actions.py:464
+#, python-brace-format
+msgid "Shortfall while picking: {0} ({1}) in warehouse {2}, {3} of {4} {5} picked. Reason: {6}. Delivery note {7}{8}, picked by {9}."
+msgstr "Fehlmenge beim Picking: {0} ({1}) im Lager {2}, {3} von {4} {5} gepickt. Grund: {6}. Lieferschein {7}{8}, gepickt von {9}."
+
+#: studio/picking/studio_page/position/position.js:279
+#, python-brace-format
+msgid "Shortfall {0} {1}: the delivery note is cut to {2} and the shortfall is reported."
+msgstr "Fehlmenge {0} {1}: Der Lieferschein wird auf {2} gekürzt und die Fehlmenge gemeldet."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:83
+#, python-brace-format
+msgid "Shortfall: {0}"
+msgstr "Fehlmenge: {0}"
+
+#. Label of the shortfall_section (Section Break) field in DocType 'Picking
+#. Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:57
+#: studio/picking/studio_page/einstellungen/einstellungen.json:11
+msgid "Shortfalls"
+msgstr "Fehlmengen"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:136
+msgid "Someone else is picking this delivery note. Please take it over first."
+msgstr "Der Lieferschein ist in Bearbeitung von jemand anderem. Bitte zuerst übernehmen."
+
+#. Label of the start_from (Select) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:24
+msgid "Start Picking From"
+msgstr "Picking starten mit"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:3
+msgid "Start picking from"
+msgstr "Picking starten mit"
+
+#: studio/picking/studio_page/picking/picking.json:6
+msgid "Status"
+msgstr "Status"
+
+#. Name of a role
+#: picking/picking/doctype/picking_settings/picking_settings.json:108
+msgid "Stock Manager"
+msgstr "Lagerleiter"
+
+#. Name of a role
+#: picking/picking/doctype/picking_settings/picking_settings.json:118
+msgid "Stock User"
+msgstr "Lager-Benutzer"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:9
+msgid "Submit"
+msgstr "Buchen"
+
+#. Label of the allow_submit (Check) field in DocType 'Picking Settings'
+#: picking/picking/doctype/picking_settings/picking_settings.json:46
+msgid "Submit Delivery Notes in the App"
+msgstr "Lieferscheine in der App buchen"
+
+#: studio/picking/studio_page/einstellungen/einstellungen.json:8
+msgid "Submit delivery notes in the app"
+msgstr "Lieferung in der App buchen"
+
+#: picking/actions.py:168
+msgid "Submitting in the picking app is not enabled."
+msgstr "Das Buchen in der Picking-App ist nicht freigegeben."
+
+#. Name of a role
+#: picking/picking/doctype/picking_settings/picking_settings.json:98
+msgid "System Manager"
+msgstr "System-Manager"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:4
+#: studio/picking/studio_page/lieferschein/lieferschein.json:12
+msgid "Take over"
+msgstr "Übernehmen"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.json:14
+msgid "Take over delivery note?"
+msgstr "Lieferschein übernehmen?"
+
+#: picking/actions.py:139
+msgid "The last line of a delivery note cannot be removed."
+msgstr "Die letzte Position eines Lieferscheins kann nicht entfernt werden."
+
+#: studio/picking/studio_page/position/position.js:200
+msgid "The line is removed from the delivery note and the shortfall is reported."
+msgstr "Die Position wird aus dem Lieferschein entfernt und die Fehlmenge gemeldet."
+
+#: studio/picking/studio_page/position/position.js:294
+msgid "The line is set back to “not picked”. Captured serial numbers and batch are cleared."
+msgstr "Die Position wird wieder auf „nicht gepickt“ gesetzt. Erfasste Seriennummern und Charge werden geleert."
+
+#: picking/actions.py:91
+#, python-brace-format
+msgid "The quantity must be between 0 and {0}."
+msgstr "Die Menge muss zwischen 0 und {0} liegen."
+
+#: studio/picking/studio_page/position/position.js:278
+msgid "The rest stays open in the sales order."
+msgstr "Der Rest bleibt im Auftrag offen."
+
+#: studio/picking/studio_page/picking/picking.js:234
+msgid "The sales order of this delivery note is on hold or closed."
+msgstr "Der Auftrag zu diesem Lieferschein ist angehalten oder geschlossen."
+
+#: studio/picking/studio_page/picking/picking.json:7
+msgid "There is nothing to pick in this warehouse."
+msgstr "In diesem Lager gibt es nichts zu picken."
+
+#: studio/picking/studio_page/picking/picking.js:240
+msgid "This sales order cannot be delivered in full."
+msgstr "Dieser Auftrag ist nicht vollständig lieferbar."
+
+#: studio/picking/studio_page/picking/picking.js:166
+msgid "Today"
+msgstr "Heute"
+
+#: studio/picking/studio_page/picking/picking.js:167
+msgid "Tomorrow"
+msgstr "Morgen"
+
+#: studio/picking/studio_page/picking/picking.js:168
+msgid "Yesterday"
+msgstr "Gestern"
+
+#: studio/picking/studio_page/position/position.js:269
+#, python-brace-format
+msgid "of {0} {1}"
+msgstr "von {0} {1}"
+
+#: studio/picking/studio_page/position/position.js:178
+msgid "or select a batch …"
+msgstr "oder Charge auswählen …"
+
+#: studio/picking/studio_page/position/position.js:178
+msgid "or select a serial number …"
+msgstr "oder Seriennummer auswählen …"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:81
+#: studio/picking/studio_page/picking/picking.js:202
+#, python-brace-format
+msgid "picked by {0}"
+msgstr "gepickt von {0}"
+
+#: studio/picking/studio_page/position/position.js:103
+#, python-brace-format
+msgid "{0} (sales order {1})"
+msgstr "{0} (Auftrag {1})"
+
+#: picking/actions.py:286
+#, python-brace-format
+msgid "{0} is not a configured shortfall reason."
+msgstr "{0} ist kein eingestellter Grund für Fehlmengen."
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:42
+#, python-brace-format
+msgid "{0} is picking this delivery note. After taking it over, only the new picker can work on it."
+msgstr "{0} bearbeitet diesen Lieferschein. Nach dem Übernehmen kann nur noch der neue Bearbeiter daran arbeiten."
+
+#: studio/picking/studio_page/picking/picking.js:187
+#, python-brace-format
+msgid "{0} items missing"
+msgstr "{0} Artikel fehlen"
+
+#: studio/picking/studio_page/lieferschein/lieferschein.js:53
+#, python-brace-format
+msgid "{0} of {1} picked"
+msgstr "{0} von {1} gepickt"
+
+#: picking/actions.py:102
+#, python-brace-format
+msgid "{0} serial numbers are needed."
+msgstr "Es werden {0} Seriennummern gebraucht."
+
+#: studio/picking/studio_page/position/position.js:163
+#: studio/picking/studio_page/position/position.js:171
+#, python-brace-format
+msgid "{0} · reserved"
+msgstr "{0} · reserviert"
+
+#: studio/picking/studio_page/position/position.js:172
+#, python-brace-format
+msgid "{0} · {1} free"
+msgstr "{0} · {1} frei"
+

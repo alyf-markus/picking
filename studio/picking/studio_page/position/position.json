@@ -121,7 +121,7 @@
          "componentProps": {
           "description": "{{ loadError }}",
           "theme": "red",
-          "title": "Laden fehlgeschlagen"
+          "title": "{{ __(\"Loading failed\") }}"
          }
         },
         {
@@ -139,7 +139,7 @@
          "componentName": "Button",
          "componentProps": {
           "iconLeft": "lucide-refresh-cw",
-          "label": "Erneut laden",
+          "label": "{{ __(\"Reload\") }}",
           "size": "lg",
           "variant": "subtle"
          }
@@ -266,7 +266,7 @@
        "componentProps": {
         "description": "{{ shortfallHint }}",
         "theme": "amber",
-        "title": "Fehlmenge"
+        "title": "{{ __(\"Shortfall\") }}"
        },
        "visibilityCondition": "isShortfall"
       },
@@ -277,7 +277,7 @@
        "componentId": "FormControl-posreason",
        "componentName": "FormControl",
        "componentProps": {
-        "label": "Grund der Fehlmenge",
+        "label": "{{ __(\"Shortfall reason\") }}",
         "modelValue": {
          "$type": "variable",
          "name": "shortfallReason"
@@ -319,7 +319,7 @@
        "componentId": "Select-poschoice",
        "componentName": "Select",
        "componentProps": {
-        "emptyText": "Keine verf\u00fcgbar",
+        "emptyText": "{{ __(\"None available\") }}",
         "modelValue": {
          "$type": "variable",
          "name": "selectedChoice"
@@ -415,7 +415,7 @@
          "componentProps": {
           "data": "{{ serialRows }}",
           "dataKey": "serial_no",
-          "emptyStateMessage": "Noch keine Seriennummer erfasst"
+          "emptyStateMessage": "{{ __(\"No serial number captured yet\") }}"
          }
         }
        ],
@@ -483,7 +483,7 @@
          "componentName": "Button",
          "componentProps": {
           "iconLeft": "lucide-rotate-ccw",
-          "label": "Pick zur\u00fccksetzen",
+          "label": "{{ __(\"Reset pick\") }}",
           "size": "lg",
           "theme": "red",
           "variant": "subtle"
@@ -505,7 +505,7 @@
          "componentId": "Button-poscancel",
          "componentName": "Button",
          "componentProps": {
-          "label": "Abbrechen",
+          "label": "{{ __(\"Back\") }}",
           "size": "lg",
           "variant": "subtle"
          },
@@ -555,13 +555,13 @@
      "componentProps": {
       "actions": [
        {
-        "label": "Zur\u00fccksetzen",
+        "label": "{{ __(\"Reset\") }}",
         "onClick": "() => { resetLine() }",
         "theme": "red",
         "variant": "solid"
        },
        {
-        "label": "Abbrechen",
+        "label": "{{ __(\"Back\") }}",
         "onClick": "() => { resetOpen.value = false }",
         "variant": "subtle"
        }
@@ -571,7 +571,7 @@
        "$type": "variable",
        "name": "resetOpen"
       },
-      "title": "Pick zur\u00fccksetzen?"
+      "title": "{{ __(\"Reset pick?\") }}"
      }
     },
     {
@@ -580,12 +580,12 @@
      "componentProps": {
       "actions": [
        {
-        "label": "Best\u00e4tigen",
+        "label": "{{ __(\"Confirm\") }}",
         "onClick": "() => { saveLine() }",
         "variant": "solid"
        },
        {
-        "label": "Abbrechen",
+        "label": "{{ __(\"Back\") }}",
         "onClick": "() => { checkOpen.value = false }",
         "variant": "subtle"
        }

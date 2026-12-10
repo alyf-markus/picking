@@ -18,7 +18,7 @@ class TestPickingApi(ERPNextTestSuite):
 		stock_settings.enable_stock_reservation = 1
 		stock_settings.auto_reserve_serial_and_batch = 1
 		stock_settings.save()
-		self.set_picking_settings(start_from="Lieferscheine", partial_delivery="Nur voll lieferbare")
+		self.set_picking_settings(start_from="Delivery Notes", partial_delivery="Fully deliverable only")
 
 	def set_picking_settings(self, **values):
 		settings = frappe.get_single("Picking Settings")
@@ -59,7 +59,7 @@ class TestPickingApi(ERPNextTestSuite):
 		self.assertEqual(self.worklist_row(note.name)["status"], "blocked")
 
 	def test_service_line_does_not_block_an_order(self):
-		self.set_picking_settings(start_from="Aufträge")
+		self.set_picking_settings(start_from="Sales Orders")
 		item_code = self.make_stock_item("_Test Picking With Service")
 		service = make_item("_Test Picking Service", {"is_stock_item": 0}).name
 		self.receive(item_code, 5)
@@ -125,7 +125,7 @@ class TestPickingApi(ERPNextTestSuite):
 		self.assertEqual((row["status"], row["picking_user"]), ("in_progress", "Administrator"))
 
 	def test_order_with_part_of_the_stock_is_partial(self):
-		self.set_picking_settings(start_from="Aufträge")
+		self.set_picking_settings(start_from="Sales Orders")
 		item_code = self.make_stock_item("_Test Picking Partial")
 		self.receive(item_code, 2)
 		order = make_sales_order(item_code=item_code, qty=5, warehouse=WAREHOUSE)
@@ -133,7 +133,7 @@ class TestPickingApi(ERPNextTestSuite):
 		self.assertEqual(self.worklist_row(order.name)["status"], "partial")
 
 	def test_order_counts_only_lines_with_free_stock_as_pickable(self):
-		self.set_picking_settings(start_from="Aufträge")
+		self.set_picking_settings(start_from="Sales Orders")
 		in_stock = self.make_stock_item("_Test Picking Count In Stock")
 		out_of_stock = self.make_stock_item("_Test Picking Count Out Of Stock")
 		self.receive(in_stock, 2)
@@ -148,7 +148,7 @@ class TestPickingApi(ERPNextTestSuite):
 		self.assertEqual((row["pickable_count"], row["line_count"]), (1, 2))
 
 	def test_order_with_a_draft_note_is_in_progress(self):
-		self.set_picking_settings(start_from="Aufträge")
+		self.set_picking_settings(start_from="Sales Orders")
 		item_code = self.make_stock_item("_Test Picking In Progress")
 		self.receive(item_code, 5)
 		order = self.reserved_order(item_code, 2)

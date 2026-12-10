@@ -1,5 +1,6 @@
 import { ref, computed, watch } from "vue"
 import { call, toast } from "frappe-ui"
+import { __, loadTranslations, userLocale } from "@app/lib/i18n.js"
 
 const WAREHOUSE_KEY = "picking.warehouse"
 const COMPANY_KEY = "picking.company"
@@ -18,13 +19,14 @@ function save(key, value) {
 	} catch {}
 }
 
+// Functions, so the labels are translated when they are shown, not when the module loads.
 const STATUS_LABELS = {
-	deliverable: "Lieferbar",
-	partial: "Teilweise lieferbar",
-	blocked: "Nicht lieferbar",
-	in_progress: "In Bearbeitung",
-	ready: "Versandbereit",
-	on_hold: "Auftrag gesperrt",
+	deliverable: () => __("Deliverable"),
+	partial: () => __("Partly deliverable"),
+	blocked: () => __("Not deliverable"),
+	in_progress: () => __("In progress"),
+	ready: () => __("Ready to ship"),
+	on_hold: () => __("Order on hold"),
 }
 const STATUS_THEMES = {
 	deliverable: "green",
@@ -39,6 +41,7 @@ const STATUS_THEMES = {
 // - warehouses: Document List of non-group, enabled warehouses with their company
 // - worklist: API Resource picking.api.get_worklist, loaded for the chosen warehouse
 export default function setup({ router, warehouses, worklist }) {
+	loadTranslations()
 	const company = ref(readSaved(COMPANY_KEY))
 	const warehouse = ref(readSaved(WAREHOUSE_KEY))
 	const filter = ref("all")
@@ -83,9 +86,9 @@ export default function setup({ router, warehouses, worklist }) {
 	}
 	const orderMode = computed(() => Boolean(worklist.data?.order_mode))
 	const allowPartial = computed(() => Boolean(worklist.data?.allow_partial))
-	const pageTitle = computed(() => (orderMode.value ? "Picking · Aufträge" : "Picking · Lieferscheine"))
-	const firstHeader = computed(() => (orderMode.value ? "Auftrag" : "Lieferschein"))
-	const emptyTitle = computed(() => (orderMode.value ? "Keine Aufträge" : "Keine Lieferscheine"))
+	const pageTitle = computed(() => (orderMode.value ? __("Picking · Sales Orders") : __("Picking · Delivery Notes")))
+	const firstHeader = computed(() => (orderMode.value ? __("Sales Order") : __("Delivery Note")))
+	const emptyTitle = computed(() => (orderMode.value ? __("No sales orders") : __("No delivery notes")))
 
 	function loadRows() {
 		if (warehouse.value) worklist.submit({ warehouse: warehouse.value })
@@ -121,10 +124,13 @@ export default function setup({ router, warehouses, worklist }) {
 	const shippingCount = computed(() => rows.value.filter((row) => row.status === "ready").length)
 
 	const tabOptions = computed(() => [
-		{ label: `Alle ${rows.value.length}`, value: "all" },
-		{ label: `Pickbar ${rows.value.filter(isReady).length}`, value: "ready" },
-		{ label: `Versandbereit ${shippingCount.value}`, value: "shipping" },
-		{ label: `Nicht pickbar ${rows.value.filter((row) => !isReady(row) && row.status !== "ready").length}`, value: "blocked" },
+		{ label: __("All {0}", [rows.value.length]), value: "all" },
+		{ label: __("Pickable {0}", [rows.value.filter(isReady).length]), value: "ready" },
+		{ label: __("Ready to ship {0}", [shippingCount.value]), value: "shipping" },
+		{
+			label: __("Not pickable {0}", [rows.value.filter((row) => !isReady(row) && row.status !== "ready").length]),
+			value: "blocked",
+		},
 	])
 
 	const filteredRows = computed(() => {
@@ -146,7 +152,7 @@ export default function setup({ router, warehouses, worklist }) {
 			const overdue = row.kind === "order" && row.date < today
 			const key = overdue ? "overdue" : row.date
 			if (!groupsByKey[key]) {
-				groupsByKey[key] = { key, overdue, label: overdue ? "Überfällig" : relativeDate(row.date, today), rows: [] }
+				groupsByKey[key] = { key, overdue, label: overdue ? __("Overdue") : relativeDate(row.date, today), rows: [] }
 				ordered.push(groupsByKey[key])
 			}
 			groupsByKey[key].rows.push(row)
@@ -157,10 +163,10 @@ export default function setup({ router, warehouses, worklist }) {
 	function relativeDate(date, today) {
 		const dayMs = 24 * 60 * 60 * 1000
 		const diffDays = Math.round((new Date(date) - new Date(today)) / dayMs)
-		if (diffDays === 0) return "Heute"
-		if (diffDays === 1) return "Morgen"
-		if (diffDays === -1) return "Gestern"
-		return new Date(date).toLocaleDateString("de-DE", {
+		if (diffDays === 0) return __("Today")
+		if (diffDays === 1) return __("Tomorrow")
+		if (diffDays === -1) return __("Yesterday")
+		return new Date(date).toLocaleDateString(userLocale(), {
 			weekday: "short",
 			day: "2-digit",
 			month: "2-digit",
@@ -178,9 +184,9 @@ export default function setup({ router, warehouses, worklist }) {
 
 	function statusLabel(row) {
 		if (row.kind === "note" && row.status === "blocked") {
-			return row.missing_count === 1 ? "1 Artikel fehlt" : `${row.missing_count} Artikel fehlen`
+			return row.missing_count === 1 ? __("1 item missing") : __("{0} items missing", [row.missing_count])
 		}
-		return STATUS_LABELS[row.status]
+		return STATUS_LABELS[row.status]()
 	}
 
 	function statusTheme(row) {
@@ -191,9 +197,9 @@ export default function setup({ router, warehouses, worklist }) {
 	// who is picking it (in progress) or who picked it (ready).
 	function metaLine(row) {
 		const parts = [row.customer_name]
-		if (row.draft_note) parts.push(`LS ${row.draft_note}`)
+		if (row.draft_note) parts.push(__("DN {0}", [row.draft_note]))
 		if (row.status === "ready" && row.picked_by_names?.length) {
-			parts.push(`gepickt von ${row.picked_by_names.join(", ")}`)
+			parts.push(__("picked by {0}", [row.picked_by_names.join(", ")]))
 		} else if (row.picking_user_name) {
 			parts.push(row.picking_user_name)
 		}
@@ -225,13 +231,13 @@ export default function setup({ router, warehouses, worklist }) {
 	async function openRow(row) {
 		if (opening.value) return
 		if (row.status === "on_hold") {
-			toast.error("Der Auftrag zu diesem Lieferschein ist angehalten oder geschlossen.")
+			toast.error(__("The sales order of this delivery note is on hold or closed."))
 			return
 		}
 		if (row.kind === "note") return openNote(row.name)
 		if (row.draft_note) return openNote(row.draft_note)
 		if (!isSelectable(row)) {
-			toast.error("Dieser Auftrag ist nicht vollständig lieferbar.")
+			toast.error(__("This sales order cannot be delivered in full."))
 			return
 		}
 		opening.value = row.name
@@ -253,6 +259,7 @@ export default function setup({ router, warehouses, worklist }) {
 	}
 
 	return {
+		__,
 		company,
 		companyOptions,
 		warehouse,

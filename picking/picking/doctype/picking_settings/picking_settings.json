@@ -18,64 +18,64 @@
  ],
  "fields": [
   {
-   "default": "Lieferscheine",
+   "default": "Delivery Notes",
    "fieldname": "start_from",
    "fieldtype": "Select",
-   "label": "Picking starten mit",
-   "options": "Lieferscheine\nAuftr\u00e4ge"
+   "label": "Start Picking From",
+   "options": "Delivery Notes\nSales Orders"
   },
   {
-   "default": "Nur voll lieferbare",
+   "default": "Fully deliverable only",
    "depends_on": "eval:doc.start_from=='Auftr\u00e4ge'",
    "fieldname": "partial_delivery",
    "fieldtype": "Select",
-   "label": "Teillieferung",
-   "options": "Nur voll lieferbare\nVerf\u00fcgbare Menge liefern"
+   "label": "Partial Delivery",
+   "options": "Fully deliverable only\nDeliver available quantity"
   },
   {
-   "default": "Scan oder Auswahl",
+   "default": "Scan or select",
    "fieldname": "capture_mode",
    "fieldtype": "Select",
-   "label": "Erfassung",
-   "options": "Scan oder Auswahl\nNur Scan"
+   "label": "Capture Mode",
+   "options": "Scan or select\nScan only"
   },
   {
    "default": "0",
    "fieldname": "allow_submit",
    "fieldtype": "Check",
-   "label": "Lieferung in der App buchen"
+   "label": "Submit Delivery Notes in the App"
   },
   {
    "default": "0",
    "fieldname": "allow_serial_override",
    "fieldtype": "Check",
-   "label": "Reservierte Seriennummern \u00fcberschreibbar"
+   "label": "Reserved Serial Numbers Can Be Replaced"
   },
   {
    "fieldname": "shortfall_section",
    "fieldtype": "Section Break",
-   "label": "Fehlmengen"
+   "label": "Shortfalls"
   },
   {
    "fieldname": "shortfall_user",
    "fieldtype": "Link",
-   "label": "Fehlmengen melden an (Person)",
+   "label": "Report Shortfalls to User",
    "options": "User"
   },
   {
-   "description": "Jeder aktive Benutzer mit dieser Rolle bekommt ein ToDo.",
+   "description": "Every enabled user with this role gets a ToDo.",
    "fieldname": "shortfall_role",
    "fieldtype": "Link",
-   "label": "Fehlmengen melden an (Rolle)",
+   "label": "Report Shortfalls to Role",
    "options": "Role"
   },
   {
-   "default": "Nicht gefunden\nBesch\u00e4digt\nFehlender Bestand",
-   "description": "Ein Grund pro Zeile. Bei einer Fehlmenge muss einer davon gew\u00e4hlt werden.",
+   "default": "Not found\nDamaged\nOut of stock",
+   "description": "One reason per line. A shortfall needs one of them.",
    "fieldname": "shortfall_reasons",
    "fieldtype": "Small Text",
    "in_list_view": 1,
-   "label": "Gr\u00fcnde f\u00fcr Fehlmengen",
+   "label": "Shortfall Reasons",
    "reqd": 1
   }
  ],
@@ -83,7 +83,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-26 16:41:50.838040",
+ "modified": "2026-12-10 19:52:23.517116",
  "modified_by": "Administrator",
  "module": "Picking",
  "name": "Picking Settings",

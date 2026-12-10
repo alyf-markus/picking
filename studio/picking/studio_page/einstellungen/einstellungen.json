@@ -69,7 +69,7 @@
          "componentName": "TextBlock",
          "componentProps": {
           "fontSize": "text-lg",
-          "text": "Einstellungen"
+          "text": "{{ __(\"Settings\") }}"
          }
         },
         {
@@ -80,7 +80,7 @@
          "componentName": "TextBlock",
          "componentProps": {
           "fontSize": "text-sm",
-          "text": "Picking"
+          "text": "{{ __(\"Picking\") }}"
          }
         }
        ],
@@ -122,7 +122,7 @@
          "componentId": "FormControl-setstart",
          "componentName": "FormControl",
          "componentProps": {
-          "label": "Picking starten mit",
+          "label": "{{ __(\"Start picking from\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "startFrom"
@@ -138,8 +138,8 @@
          "componentId": "FormControl-setpartial",
          "componentName": "FormControl",
          "componentProps": {
-          "description": "Gilt nur, wenn das Picking mit Auftr\u00e4gen startet.",
-          "label": "Teillieferung",
+          "description": "{{ __(\"Only applies when picking starts from sales orders.\") }}",
+          "label": "{{ __(\"Partial delivery\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "partialDelivery"
@@ -156,7 +156,7 @@
          "componentId": "FormControl-setcapture",
          "componentName": "FormControl",
          "componentProps": {
-          "label": "Erfassung",
+          "label": "{{ __(\"Capture mode\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "captureMode"
@@ -172,8 +172,8 @@
          "componentId": "FormControl-setsubmit",
          "componentName": "FormControl",
          "componentProps": {
-          "description": "Ist ein Lieferschein versandbereit, kann er auf der Lieferschein-Seite gebucht werden.",
-          "label": "Lieferung in der App buchen",
+          "description": "{{ __(\"A delivery note that is ready to ship can be submitted on the delivery note page.\") }}",
+          "label": "{{ __(\"Submit delivery notes in the app\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "allowSubmit"
@@ -188,8 +188,8 @@
          "componentId": "FormControl-setoverride",
          "componentName": "FormControl",
          "componentProps": {
-          "description": "Gilt f\u00fcr harte Reservierungen aus ERPNext: Eine neu erfasste Seriennummer ersetzt die reservierte; die alte wird frei.",
-          "label": "Reservierte Seriennummern \u00fcberschreibbar",
+          "description": "{{ __(\"Applies to hard reservations from ERPNext: a newly captured serial number replaces the reserved one; the old one is released.\") }}",
+          "label": "{{ __(\"Reserved serial numbers can be replaced\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "allowSerialOverride"
@@ -207,7 +207,7 @@
          "componentName": "TextBlock",
          "componentProps": {
           "fontSize": "text-lg",
-          "text": "Fehlmengen"
+          "text": "{{ __(\"Shortfalls\") }}"
          }
         },
         {
@@ -217,9 +217,9 @@
          "componentId": "Link-setshortuser",
          "componentName": "Link",
          "componentProps": {
-          "description": "Bekommt bei jeder Fehlmenge ein ToDo mit Benachrichtigung.",
+          "description": "{{ __(\"Gets a ToDo with a notification for every shortfall.\") }}",
           "doctype": "User",
-          "label": "Melden an (Person)",
+          "label": "{{ __(\"Report to user\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "shortfallUser"
@@ -233,9 +233,9 @@
          "componentId": "Link-setshortrole",
          "componentName": "Link",
          "componentProps": {
-          "description": "Jeder aktive Benutzer mit dieser Rolle bekommt ein ToDo.",
+          "description": "{{ __(\"Every enabled user with this role gets a ToDo.\") }}",
           "doctype": "Role",
-          "label": "Melden an (Rolle)",
+          "label": "{{ __(\"Report to role\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "shortfallRole"
@@ -249,8 +249,8 @@
          "componentId": "FormControl-setreasons",
          "componentName": "FormControl",
          "componentProps": {
-          "description": "Ein Grund pro Zeile. Bei einer Fehlmenge muss einer davon gew\u00e4hlt werden.",
-          "label": "Gr\u00fcnde f\u00fcr Fehlmengen",
+          "description": "{{ __(\"One reason per line. A shortfall needs one of them.\") }}",
+          "label": "{{ __(\"Shortfall reasons\") }}",
           "modelValue": {
            "$type": "variable",
            "name": "shortfallReasons"
@@ -277,7 +277,7 @@
            "componentId": "Button-setcancel",
            "componentName": "Button",
            "componentProps": {
-            "label": "Zur\u00fcck",
+            "label": "{{ __(\"Back\") }}",
             "variant": "subtle"
            }
           },
@@ -293,7 +293,7 @@
            "componentName": "Button",
            "componentProps": {
             "disabled": "{{ !loaded }}",
-            "label": "Speichern",
+            "label": "{{ __(\"Save\") }}",
             "loading": "{{ saving }}",
             "variant": "solid"
            }

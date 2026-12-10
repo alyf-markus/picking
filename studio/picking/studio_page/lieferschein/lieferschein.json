@@ -121,7 +121,7 @@
          "componentProps": {
           "description": "{{ loadError }}",
           "theme": "red",
-          "title": "Laden fehlgeschlagen"
+          "title": "{{ __(\"Loading failed\") }}"
          }
         },
         {
@@ -139,7 +139,7 @@
          "componentName": "Button",
          "componentProps": {
           "iconLeft": "lucide-refresh-cw",
-          "label": "Erneut laden",
+          "label": "{{ __(\"Reload\") }}",
           "size": "lg",
           "variant": "subtle"
          }
@@ -163,7 +163,7 @@
          "componentProps": {
           "description": "{{ claimHint }}",
           "theme": "amber",
-          "title": "In Bearbeitung"
+          "title": "{{ __(\"In progress\") }}"
          }
         },
         {
@@ -181,7 +181,7 @@
          "componentName": "Button",
          "componentProps": {
           "iconLeft": "lucide-user-check",
-          "label": "\u00dcbernehmen",
+          "label": "{{ __(\"Take over\") }}",
           "variant": "subtle"
          }
         }
@@ -199,7 +199,7 @@
        "componentName": "TextBlock",
        "componentProps": {
         "fontSize": "text-base",
-        "text": "Kein Lieferschein angegeben."
+        "text": "{{ __(\"No delivery note given.\") }}"
        },
        "visibilityCondition": "!noteName"
       },
@@ -239,9 +239,9 @@
        "componentId": "Alert-lsdone",
        "componentName": "Alert",
        "componentProps": {
-        "description": "Alle Positionen sind gepickt.",
+        "description": "{{ __(\"All lines are picked.\") }}",
         "theme": "green",
-        "title": "Versandbereit"
+        "title": "{{ __(\"Ready to ship\") }}"
        },
        "visibilityCondition": "allPicked"
       },
@@ -390,7 +390,7 @@
          "componentName": "Button",
          "componentProps": {
           "iconLeft": "lucide-truck",
-          "label": "Lieferung abschlie\u00dfen",
+          "label": "{{ __(\"Complete delivery\") }}",
           "loading": "{{ submitting }}",
           "size": "lg",
           "variant": "solid"
@@ -420,12 +420,12 @@
      "componentProps": {
       "actions": [
        {
-        "label": "Buchen",
+        "label": "{{ __(\"Submit\") }}",
         "onClick": "() => { submitNote() }",
         "variant": "solid"
        },
        {
-        "label": "Abbrechen",
+        "label": "{{ __(\"Back\") }}",
         "onClick": "() => { confirmOpen.value = false }",
         "variant": "subtle"
        }
@@ -435,7 +435,7 @@
        "$type": "variable",
        "name": "confirmOpen"
       },
-      "title": "Lieferung abschlie\u00dfen?"
+      "title": "{{ __(\"Complete delivery?\") }}"
      }
     },
     {
@@ -444,12 +444,12 @@
      "componentProps": {
       "actions": [
        {
-        "label": "\u00dcbernehmen",
+        "label": "{{ __(\"Take over\") }}",
         "onClick": "() => { takeOver() }",
         "variant": "solid"
        },
        {
-        "label": "Abbrechen",
+        "label": "{{ __(\"Back\") }}",
         "onClick": "() => { takeOverOpen.value = false }",
         "variant": "subtle"
        }
@@ -459,7 +459,7 @@
        "$type": "variable",
        "name": "takeOverOpen"
       },
-      "title": "Lieferschein \u00fcbernehmen?"
+      "title": "{{ __(\"Take over delivery note?\") }}"
      }
     }
    ],

@@ -1,13 +1,15 @@
 import { ref, computed, watch } from "vue"
 import { toast } from "frappe-ui"
 import { returnTo } from "@app/lib/picking.js"
+import { __, loadTranslations } from "@app/lib/i18n.js"
 
 // Data source of this page: settings (the Picking Settings document).
 // The form edits local refs because v-model bindings point to script state, not to data sources.
 export default function setup({ router, settings }) {
-	const startFrom = ref("Lieferscheine")
-	const partialDelivery = ref("Nur voll lieferbare")
-	const captureMode = ref("Scan oder Auswahl")
+	loadTranslations()
+	const startFrom = ref("Delivery Notes")
+	const partialDelivery = ref("Fully deliverable only")
+	const captureMode = ref("Scan or select")
 	const allowSubmit = ref(false)
 	const allowSerialOverride = ref(false)
 	const shortfallUser = ref(null)
@@ -33,9 +35,19 @@ export default function setup({ router, settings }) {
 	const loaded = computed(() => Boolean(settings.doc))
 	const saving = computed(() => Boolean(settings.setValue?.loading))
 
-	const startOptions = ["Lieferscheine", "Aufträge"]
-	const partialOptions = ["Nur voll lieferbare", "Verfügbare Menge liefern"]
-	const captureOptions = ["Scan oder Auswahl", "Nur Scan"]
+	// The stored values are the English options of Picking Settings; the labels are translated.
+	const startOptions = computed(() => [
+		{ label: __("Delivery Notes"), value: "Delivery Notes" },
+		{ label: __("Sales Orders"), value: "Sales Orders" },
+	])
+	const partialOptions = computed(() => [
+		{ label: __("Fully deliverable only"), value: "Fully deliverable only" },
+		{ label: __("Deliver available quantity"), value: "Deliver available quantity" },
+	])
+	const captureOptions = computed(() => [
+		{ label: __("Scan or select"), value: "Scan or select" },
+		{ label: __("Scan only"), value: "Scan only" },
+	])
 
 	async function save() {
 		try {
@@ -49,7 +61,7 @@ export default function setup({ router, settings }) {
 				shortfall_role: shortfallRole.value || null,
 				shortfall_reasons: shortfallReasons.value,
 			})
-			toast.success("Einstellungen gespeichert")
+			toast.success(__("Settings saved"))
 		} catch (error) {
 			toast.error(error.messages?.join(" ") || error.message)
 		}
@@ -60,6 +72,7 @@ export default function setup({ router, settings }) {
 	}
 
 	return {
+		__,
 		loaded,
 		saving,
 		startFrom,

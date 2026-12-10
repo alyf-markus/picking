@@ -8,6 +8,7 @@ picking.patches.add_picking_fields
 picking.patches.add_picker_role
 picking.patches.add_picked_at_field
 picking.patches.add_shortfall_reason
+picking.patches.switch_to_english_source
 
 [post_fixture_sync]
 # Patches added in this section will be executed after fixtures and customizations
